@@ -71,6 +71,8 @@ footer{color:var(--mute);font-size:14px;text-align:center}
 .mbtn[aria-pressed=true] .bars i{animation:eq .9s ease-in-out infinite}
 .mbtn[aria-pressed=true] .bars i:nth-child(2){animation-delay:-.3s;background:var(--pink)}.mbtn[aria-pressed=true] .bars i:nth-child(3){animation-delay:-.6s;background:var(--sea)}
 @keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.mbtn.wait{animation:pulse 1.6s ease-in-out infinite;border-color:var(--sun)}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,210,63,.25),0 10px 30px rgba(0,0,0,.45)}}
 .mbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.mbtn .bars i{animation:none!important}}
 footer{padding-bottom:96px!important}
@@ -162,7 +164,7 @@ function osc(c,type,f,t,a,d,v,out,cut,det=0,vib=0){const o=c.createOscillator(),
   env(g,t,a,d,v);o.connect(lp);lp.connect(g);for(const x of out)g.connect(x);o.start(t);o.stop(t+a+d+.1)}
 const LOOP_LEN=16*4*60/110; // 16 Takte bei 110 BPM
 let ac=null,dry,wet,master,musicBuf=null,loading=null,src=null,playing=false,loopA=0;
-function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();
+function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=()=>setUI();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3;comp.connect(ac.destination);
   master=ac.createGain();master.gain.value=.0001;master.connect(comp);
   dry=ac.createGain();dry.gain.value=.55;dry.connect(comp);
@@ -174,20 +176,24 @@ function loadMusic(){
       loopA=i/buf.sampleRate+LOOP_LEN;if(loopA+LOOP_LEN>buf.duration)loopA=Math.max(0,buf.duration-LOOP_LEN)});
   return loading}
 const mbtn=document.getElementById('mbtn'),mlab=document.getElementById('mlab');
-function setUI(){mbtn.setAttribute('aria-pressed',playing);mlab.textContent=playing?'Musik aus':'Musik an'}
+function setUI(){const waiting=playing&&ac&&ac.state!=='running';mbtn.setAttribute('aria-pressed',playing);mbtn.classList.toggle('wait',!!waiting);mlab.textContent=waiting?'Tippen für Musik':(playing?'Musik: an':'Musik: aus')}
 function startMusic(){try{initAudio();ac.resume();if(playing)return;playing=true;setUI();
   loadMusic().then(()=>{if(!playing||src)return;const t=ac.currentTime+.05;
     src=ac.createBufferSource();src.buffer=musicBuf;src.loop=true;src.loopStart=loopA;src.loopEnd=loopA+LOOP_LEN;src.connect(master);
     master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.2,t+2);src.start(t)})
   .catch(()=>{playing=false;loading=null;setUI();mlab.textContent='Musik nicht verfügbar'})}catch(e){}}
 function stopMusic(){if(!playing)return;playing=false;try{const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(.0001,master.gain.value),t);master.gain.exponentialRampToValueAtTime(.0001,t+.4);if(src){src.stop(t+.45);src=null}}catch(e){}setUI()}
-let pref='on';try{pref=localStorage.getItem('sgl_music')||'on'}catch(e){}
-mbtn.addEventListener('click',e=>{e.stopPropagation();if(playing){stopMusic();pref='off'}else{startMusic();pref='on'}try{localStorage.setItem('sgl_music',pref)}catch(e){}});
+let pref='on';try{pref=localStorage.getItem('sgl_music_v2')||'on'}catch(e){}
+mbtn.addEventListener('click',e=>{e.stopPropagation();if(playing&&ac&&ac.state!=='running'){ac.resume().then(setUI);return}if(playing){stopMusic();pref='off'}else{startMusic();pref='on'}try{localStorage.setItem('sgl_music_v2',pref)}catch(e){}});
 // Browser erlauben Ton erst nach der ersten Berührung: dann startet die Musik automatisch
-addEventListener('pointerdown',function first(e){removeEventListener('pointerdown',first,true);if(pref!=='off'&&!e.target.closest('#mbtn'))startMusic()},true);
+// Musik ist standardmäßig an: Sie wird beim Laden vorbereitet und gestartet. Erlaubt der Browser noch keinen Ton,
+// läuft sie beim ersten Tippen, Klicken oder Tastendruck irgendwo auf der Seite los.
+if(pref!=='off')startMusic();
+function unlock(e){if(e.target&&e.target.closest&&e.target.closest('#mbtn'))return;if(!ac)return;if(playing&&ac.state!=='running')ac.resume().then(setUI)}
+['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,unlock,true));
 // Kurzer Abenteuer-Klang beim Antippen von "Jetzt spielen"
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.play'))return;try{initAudio();ac.resume();const t=ac.currentTime;[62,69,74,78].forEach((m,i)=>osc(ac,'triangle',mf(m+12),t+i*.06,.005,.35,.08,[dry,wet],5000))}catch(err){}});
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing)ac.resume()});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing)ac.resume().then(setUI)});
 window.__music={state:()=>({playing,hasBuf:!!musicBuf,loopA,loopEnd:loopA+LOOP_LEN,dur:musicBuf&&musicBuf.duration,src:!!src})};
 
 
