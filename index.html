@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#170a3a">
-<meta name="description" content="Kostenlose Games ohne Download – direkt im Browser spielen.">
+<meta name="description" content="Kostenlose Browser-Games ohne Werbung und ohne Download – direkt im Browser spielen.">
 <title>Spiele gegen Langeweile – AganRobGame's</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -37,6 +37,7 @@ header.band{padding-bottom:12px}
 .logo{font:clamp(30px,6vw,52px)/1.05 Bungee,sans-serif;color:var(--sun);text-shadow:0 4px 0 var(--pink);margin:0;text-wrap:balance}
 .kick{font:15px Bungee,sans-serif;color:var(--pink);margin:0 0 4px;letter-spacing:.02em}
 .lead{font-size:clamp(17px,2.2vw,20px);color:var(--mute);margin:10px 0 0;max-width:38em}
+.perks{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0}.perks li{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(31,214,196,.14);color:var(--sea);font-weight:800;font-size:15px}.perks li::before{content:"✓";color:var(--sun)}
 .soc{display:flex;gap:10px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);text-decoration:none;font-weight:700}
 .chip:hover{background:rgba(255,255,255,.14)}
@@ -85,7 +86,8 @@ footer{padding-bottom:96px!important}
       <a class="chip" href="https://www.tiktok.com/@aganrobgames" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a4 4 0 004 4v3a7 7 0 01-4-1.3V15a6 6 0 11-6-6v3a3 3 0 103 3z" fill="#fdf6ea"/></svg>TikTok</a>
     </nav>
   </div>
-  <p class="lead">Kostenlose Browser-Games für zwischendurch: Geschick, Puzzle, Action und mehr. Ohne Download, ohne Anmeldung – auf Handy, Tablet und PC.</p>
+  <p class="lead">Kostenlose Browser-Games für zwischendurch: Geschick, Puzzle, Action und mehr. Auf Handy, Tablet und PC.</p>
+  <ul class="perks"><li>100&nbsp;% gratis</li><li>Keine Werbung</li><li>Kein Download</li><li>Keine Anmeldung</li></ul>
 </header>
 
 <main class="band" style="padding-top:12px">
@@ -97,14 +99,14 @@ footer{padding-bottom:96px!important}
   <h3 id="h-how">So einfach geht's</h3>
   <div class="how">
     <div><b>1. Spiel wählen</b><span>Tippe auf „Jetzt spielen“, das Spiel startet sofort.</span></div>
-    <div><b>2. Rekord jagen</b><span>Jedes Spiel hat Rekorde und eine Tages-Challenge.</span></div>
+    <div><b>2. Rekord jagen</b><span>Jedes Spiel hat Rekorde und eine Tages-Challenge – ganz ohne Werbung, die dich unterbricht.</span></div>
     <div><b>3. Freunde fordern</b><span>Teile dein Ergebnis und schau, wer mehr Punkte schafft.</span></div>
   </div>
 </section>
 
 <footer class="band">Neue Spiele erscheinen hier zuerst. Folge AganRobGame's auf YouTube und TikTok, um kein Spiel zu verpassen.</footer>
 
-<button class="mbtn" id="mbtn" type="button" aria-pressed="false" aria-label="Abenteuer-Musik an oder aus"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="mlab">Musik an</span></button>
+<button class="mbtn" id="mbtn" type="button" aria-pressed="false" aria-label="Hintergrundmusik an oder aus"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="mlab">Musik an</span></button>
 <script>
 {
 /* Neues Spiel hinzufügen: einfach einen Eintrag in diese Liste schreiben */
@@ -151,57 +153,42 @@ function render(){el.innerHTML=GAMES.filter(g=>cur==='Alle'||g.cat===cur).map(g=
   <div class="top3" id="top-${g.id}"></div>
   <a class="play" href="${g.url}">Jetzt spielen ▶</a></div></article>`).join('')+(cur==='Alle'?SOON:'');loadTop()}
 render();
-/* --- Abenteuer-Musik (live im Browser erzeugt, D-Moll, 100 BPM) --- */
-const BEAT=60/100/2; // Achtelnote
+/* --- Hintergrundmusik: produzierter Track (music.mp3), läuft nahtlos in Schleife --- */
 const mf=m=>440*2**((m-69)/12);
-const CH=[[62,65,69],[58,62,65],[60,65,69],[60,64,67],[62,65,69],[58,62,65],[62,67,70],[61,64,69]];
-const BASS=[38,34,41,36,38,34,43,33];
-const MEL=[[[0,69,2],[2,74,2],[4,76,2],[6,77,2]],[[0,76,3],[3,74,1],[4,70,4]],[[0,72,2],[2,77,2],[4,81,4]],[[0,79,3],[3,77,1],[4,76,4]],
- [[0,74,2],[2,77,2],[4,81,2],[6,86,2]],[[0,84,3],[3,82,1],[4,81,4]],[[0,79,2],[2,82,2],[4,79,2],[6,77,2]],[[0,76,4],[4,73,4]]];
 function makeIR(c){const n=c.sampleRate*2.6,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
-function makeNoise(c){const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function env(g,t,a,d,v){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
 function osc(c,type,f,t,a,d,v,out,cut,det=0,vib=0){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;o.detune.value=det;lp.type='lowpass';lp.frequency.value=cut;
   if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=vib;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+a+d+.1)}
   env(g,t,a,d,v);o.connect(lp);lp.connect(g);for(const x of out)g.connect(x);o.start(t);o.stop(t+a+d+.1)}
-function taiko(c,t,v,out,low){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(low?110:160,t);o.frequency.exponentialRampToValueAtTime(low?42:70,t+.25);env(g,t,.004,low?.7:.35,v);o.connect(g);for(const x of out)g.connect(x);o.start(t);o.stop(t+.8)}
-function noise(c,buf,t,v,f,dur,out,q=1){const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=buf;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;env(g,t,.002,dur,v);s.connect(bp);bp.connect(g);for(const x of out)g.connect(x);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-function playStep(c,n,t,dry,wet,nb){
-  const loop=Math.floor(n/64),bar=Math.floor(n/8)%8,p=n%8,ch=CH[bar];
-  // Trommeln
-  if(p===0)taiko(c,t,bar===0?.9:.7,[dry,wet],true);
-  if(p===3||p===6)taiko(c,t,.45,[dry,wet],false);
-  if(p===4)taiko(c,t,.3,[dry,wet],false);
-  noise(c,nb,t,p%2?.05:.025,7000,.05,[dry]);
-  if(bar===7&&p>=4){noise(c,nb,t,.12,1800,.1,[dry,wet],.8);noise(c,nb,t+BEAT/2,.14,1800,.1,[dry,wet],.8)}
-  // Bass-Ostinato
-  osc(c,'sawtooth',mf(BASS[bar]+[0,0,12,0,0,0,12,7][p]),t,.008,BEAT*.9,.11,[dry],700);
-  // Streicher-Fläche
-  if(p===0)for(const m of ch)for(const det of [-9,9])osc(c,'sawtooth',mf(m-12),t,.6,BEAT*8-.4,.022,[dry,wet],1400,det);
-  // Heldenmelodie (ab dem zweiten Durchgang)
-  if(loop>0)for(const [st,m,len] of MEL[bar])if(st===p){const d=BEAT*len*.95;osc(c,'sawtooth',mf(m),t,.03,d,.05,[dry,wet],2400,-6,14);osc(c,'square',mf(m),t,.03,d,.025,[dry,wet],1800,6,14)}
-  // Glitzer am Taktende
-  if(p===7&&bar%2===1)osc(c,'triangle',mf(ch[2]+24),t,.005,.5,.03,[wet],6000);
-}
-let ac=null,dry,wet,nb,mstep=0,mnext=0,timer=null,playing=false;
+const LOOP_LEN=16*4*60/110; // 16 Takte bei 110 BPM
+let ac=null,dry,wet,master,musicBuf=null,loading=null,src=null,playing=false,loopA=0;
 function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.connect(ac.destination);
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3;comp.connect(ac.destination);
+  master=ac.createGain();master.gain.value=.0001;master.connect(comp);
   dry=ac.createGain();dry.gain.value=.55;dry.connect(comp);
-  const conv=ac.createConvolver();conv.buffer=makeIR(ac);wet=ac.createGain();wet.gain.value=.32;wet.connect(conv);conv.connect(dry);
-  nb=makeNoise(ac)}
-function tick(){while(mnext<ac.currentTime+.25){playStep(ac,mstep,mnext,dry,wet,nb);mnext+=BEAT;mstep++}}
+  const conv=ac.createConvolver();conv.buffer=makeIR(ac);wet=ac.createGain();wet.gain.value=.32;wet.connect(conv);conv.connect(dry)}
+function loadMusic(){
+  if(!loading)loading=fetch('music.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+    .then(b=>new Promise((res,rej)=>ac.decodeAudioData(b,res,rej)))
+    .then(buf=>{musicBuf=buf;const d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.002)i++;
+      loopA=i/buf.sampleRate+LOOP_LEN;if(loopA+LOOP_LEN>buf.duration)loopA=Math.max(0,buf.duration-LOOP_LEN)});
+  return loading}
 const mbtn=document.getElementById('mbtn'),mlab=document.getElementById('mlab');
 function setUI(){mbtn.setAttribute('aria-pressed',playing);mlab.textContent=playing?'Musik aus':'Musik an'}
-function startMusic(){try{initAudio();ac.resume();if(playing)return;playing=true;mstep=0;mnext=ac.currentTime+.08;dry.gain.cancelScheduledValues(ac.currentTime);dry.gain.setValueAtTime(.55,ac.currentTime);tick();timer=setInterval(tick,50);setUI()}catch(e){}}
-function stopMusic(){if(!playing)return;playing=false;clearInterval(timer);try{dry.gain.setTargetAtTime(.0001,ac.currentTime,.15)}catch(e){}setUI()}
+function startMusic(){try{initAudio();ac.resume();if(playing)return;playing=true;setUI();
+  loadMusic().then(()=>{if(!playing||src)return;const t=ac.currentTime+.05;
+    src=ac.createBufferSource();src.buffer=musicBuf;src.loop=true;src.loopStart=loopA;src.loopEnd=loopA+LOOP_LEN;src.connect(master);
+    master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.5,t+1.2);src.start(t)})
+  .catch(()=>{playing=false;loading=null;setUI();mlab.textContent='Musik nicht verfügbar'})}catch(e){}}
+function stopMusic(){if(!playing)return;playing=false;try{const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(.0001,master.gain.value),t);master.gain.exponentialRampToValueAtTime(.0001,t+.4);if(src){src.stop(t+.45);src=null}}catch(e){}setUI()}
 let pref='on';try{pref=localStorage.getItem('sgl_music')||'on'}catch(e){}
 mbtn.addEventListener('click',e=>{e.stopPropagation();if(playing){stopMusic();pref='off'}else{startMusic();pref='on'}try{localStorage.setItem('sgl_music',pref)}catch(e){}});
 // Browser erlauben Ton erst nach der ersten Berührung: dann startet die Musik automatisch
 addEventListener('pointerdown',function first(e){removeEventListener('pointerdown',first,true);if(pref!=='off'&&!e.target.closest('#mbtn'))startMusic()},true);
 // Kurzer Abenteuer-Klang beim Antippen von "Jetzt spielen"
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.play'))return;try{initAudio();ac.resume();const t=ac.currentTime;[62,69,74,78].forEach((m,i)=>osc(ac,'triangle',mf(m+12),t+i*.06,.005,.35,.08,[dry,wet],5000))}catch(err){}});
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing){ac.resume();mnext=Math.max(mnext,ac.currentTime+.05)}});
-window.__music={playStep,BEAT};
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing)ac.resume()});
+window.__music={state:()=>({playing,hasBuf:!!musicBuf,loopA,loopEnd:loopA+LOOP_LEN,dur:musicBuf&&musicBuf.duration,src:!!src})};
 
 
 /* Live: die besten 3 aus der Merge-Galaxy-Bestenliste (wird ausgeblendet, wenn nicht erreichbar) */
