@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#170a3a">
+<meta name="description" content="Kostenlose Games ohne Download – direkt im Browser spielen.">
+<title>Spiele gegen Langeweile – AganRobGame's</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laut, verspielt, einladend – eine Spielhalle für jedes Genre
+   IDEA: ein Arcade-Regal, jedes Spiel ein leuchtendes Cover mit eigener Farbe
+   PICTURE: große illustrierte Spiel-Cover, die direkt zum Spielen führen
+   COLOUR and TYPE: Arcade-Schwarzviolett #120d1f, Neon-Pink #ff3d8b, Gelb #ffd23f, Türkis #1fd6c4; Bungee + Rubik
+   LAYOUT: Kopf mit Logo und Kanälen, Kategorie-Filter, Cover-Raster, Teaser für kommende Spiele */
+:root{color-scheme:dark;--bg:#120d1f;--ink:#fdf6ea;--mute:rgba(253,246,234,.72);--pink:#ff3d8b;--sun:#ffd23f;--sea:#1fd6c4;--card:#1d1630;--line:rgba(255,255,255,.12)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:radial-gradient(900px 520px at 85% -10%,rgba(255,61,139,.28) 0%,transparent 60%),radial-gradient(800px 520px at -10% 10%,rgba(31,214,196,.2) 0%,transparent 60%),radial-gradient(700px 500px at 50% 110%,rgba(255,210,63,.12) 0%,transparent 60%),var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 85%);-webkit-mask-image:linear-gradient(#000,transparent 85%)}
+.brand{display:flex;align-items:center;gap:14px}.brand svg{width:clamp(48px,8vw,68px);height:auto;flex:none;filter:drop-shadow(0 4px 0 #b01f5c)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.filters button{font:700 15px Rubik,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--sun);color:#20102a;border-color:var(--sun)}
+.filters button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.grid .game{border-top:4px solid var(--ac,var(--sun))}
+.grid .soon{border:2px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.03);box-shadow:none;border-top-width:2px}
+.soon .art{display:grid;place-items:center;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 14px,transparent 14px 28px)}
+.soon .q{font:clamp(70px,12vw,110px)/1 Bungee,sans-serif;color:rgba(255,255,255,.22)}
+.soon .play{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none}
+a{color:inherit}
+.band{position:relative;padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font:clamp(30px,6vw,52px)/1.05 Bungee,sans-serif;color:var(--sun);text-shadow:0 4px 0 var(--pink);margin:0;text-wrap:balance}
+.kick{font:15px Bungee,sans-serif;color:var(--pink);margin:0 0 4px;letter-spacing:.02em}
+.lead{font-size:clamp(17px,2.2vw,20px);color:var(--mute);margin:10px 0 0;max-width:38em}
+.soc{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);text-decoration:none;font-weight:700}
+.chip:hover{background:rgba(255,255,255,.14)}
+.chip svg{width:20px;height:20px;flex:none}
+.chip:focus-visible,.play:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,2.4vw,28px)}
+.game{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);transition:transform .2s}
+.game:hover{transform:translateY(-4px)}
+.art{position:relative;aspect-ratio:16/10;display:block}
+.art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.badge{position:absolute;top:14px;left:14px;background:var(--pink);color:#fff;font:13px Bungee,sans-serif;padding:6px 10px;border-radius:10px}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.game h2{font:26px/1.1 Bungee,sans-serif;margin:0;color:var(--ink)}
+.game p{margin:0;color:var(--mute);font-size:16px}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(31,214,196,.15);color:var(--sea)}
+.top3{font-size:14px;color:var(--mute);min-height:0}
+.top3 b{color:var(--sun)}
+.play{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:var(--sun);color:#20102a;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 5px 0 #c99a12;transition:transform .08s}
+.play:active{transform:translateY(4px);box-shadow:0 1px 0 #c99a12}
+h3{font:22px Bungee,sans-serif;margin:0 0 14px;color:var(--ink)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.how div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.how b{display:block;font:18px Bungee,sans-serif;color:var(--sun);margin-bottom:4px}
+.how span{color:var(--mute);font-size:15px}
+footer{color:var(--mute);font-size:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){.game{transition:none}.game:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div class="brand"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M14 4h36c8 0 12 8 13 18 1 9 0 18-7 20-5 1-8-3-11-8H19c-3 5-6 9-11 8-7-2-8-11-7-20C2 12 6 4 14 4z" fill="#ff3d8b"/><rect x="10" y="17" width="16" height="6" rx="2" fill="#fdf6ea"/><rect x="15" y="12" width="6" height="16" rx="2" fill="#fdf6ea"/><circle cx="44" cy="14" r="4" fill="#ffd23f"/><circle cx="52" cy="21" r="4" fill="#1fd6c4"/><circle cx="44" cy="28" r="4" fill="#8cc8ff"/><circle cx="36" cy="21" r="4" fill="#fff"/></svg><div><p class="kick">AganRobGame's</p><h1 class="logo">Spiele gegen Langeweile</h1></div></div>
+    <nav class="soc" aria-label="Kanäle">
+      <a class="chip" href="https://www.youtube.com/@AganRobGames" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff3d3d"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>YouTube</a>
+      <a class="chip" href="https://www.tiktok.com/@aganrobgames" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a4 4 0 004 4v3a7 7 0 01-4-1.3V15a6 6 0 11-6-6v3a3 3 0 103 3z" fill="#fdf6ea"/></svg>TikTok</a>
+    </nav>
+  </div>
+  <p class="lead">Kostenlose Browser-Games für zwischendurch: Geschick, Puzzle, Action und mehr. Ohne Download, ohne Anmeldung – auf Handy, Tablet und PC.</p>
+</header>
+
+<main class="band" style="padding-top:12px">
+  <div class="filters" id="filters" role="group" aria-label="Kategorie wählen"></div>
+  <div class="grid" id="games"></div>
+</main>
+
+<section class="band" aria-labelledby="h-how">
+  <h3 id="h-how">So einfach geht's</h3>
+  <div class="how">
+    <div><b>1. Spiel wählen</b><span>Tippe auf „Jetzt spielen“, das Spiel startet sofort.</span></div>
+    <div><b>2. Rekord jagen</b><span>Jedes Spiel hat Rekorde und eine Tages-Challenge.</span></div>
+    <div><b>3. Freunde fordern</b><span>Teile dein Ergebnis und schau, wer mehr Punkte schafft.</span></div>
+  </div>
+</section>
+
+<footer class="band">Neue Spiele erscheinen hier zuerst. Folge AganRobGame's auf YouTube und TikTok, um kein Spiel zu verpassen.</footer>
+
+<script>
+{
+/* Neues Spiel hinzufügen: einfach einen Eintrag in diese Liste schreiben */
+const GAMES=[
+  {id:'merge',name:'Merge Galaxy',cat:'Puzzle',ac:'#ff3d8b',url:'https://aganrob.github.io/merge-galaxy/',text:'Lass Planeten ins Glas fallen. Zwei gleiche verschmelzen zum nächstgrößeren – schaffst du die Sonne?',tags:['Merge','Physik','Bestenliste'],badge:'NEU',art:'merge'},
+  {id:'orbit',name:'Orbit Hop',cat:'Geschick',ac:'#1fd6c4',url:'https://aganrob.github.io/arbeit-hop/',text:'Nur ein Tap: Spring von Planet zu Planet, triff die Mitte und sammle Perfekt-Combos.',tags:['1-Tap','Timing','Tages-Challenge'],art:'orbit'}
+];
+const planet=(id,x,y,r,c1,c2,face)=>`<defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`+(face?`<g fill="#1b0f2e"><circle cx="${x-r*.3}" cy="${y-r*.06}" r="${r*.13}"/><circle cx="${x+r*.3}" cy="${y-r*.06}" r="${r*.13}"/></g><g fill="#fff"><circle cx="${x-r*.34}" cy="${y-r*.11}" r="${r*.05}"/><circle cx="${x+r*.26}" cy="${y-r*.11}" r="${r*.05}"/></g><path d="M${x-r*.14} ${y+r*.16} q${r*.14} ${r*.16} ${r*.28} 0" stroke="#1b0f2e" stroke-width="${Math.max(2,r*.06)}" fill="none" stroke-linecap="round"/><g fill="#ff6e96" opacity=".45"><ellipse cx="${x-r*.44}" cy="${y+r*.16}" rx="${r*.11}" ry="${r*.065}"/><ellipse cx="${x+r*.44}" cy="${y+r*.16}" rx="${r*.11}" ry="${r*.065}"/></g>`:'');
+const stars=n=>{let s='';for(let i=0;i<n;i++){const x=(i*137.5)%640,y=(i*71.3)%400;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i%3)*.5+.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`}return s};
+const ART={
+ orbit:()=>`<svg viewBox="0 0 640 400" role="img" aria-label="Orbit Hop: ein Spieler springt zwischen zwei Planeten"><defs><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d2a"/><stop offset="1" stop-color="#2a1240"/></linearGradient></defs>
+  <rect width="640" height="400" fill="url(#ob)"/>${stars(46)}
+  <circle cx="470" cy="150" r="120" fill="#ff6b5a" opacity=".12"/>
+  <circle cx="200" cy="300" r="96" fill="none" stroke="#aae678" stroke-width="5"/>${planet('og',200,300,58,'#aae678','#4c6836')}
+  <circle cx="440" cy="130" r="88" fill="none" stroke="#ff6b5a" stroke-width="5" stroke-dasharray="14 16"/>${planet('or',440,130,54,'#ff6b5a','#73302a')}
+  <ellipse cx="440" cy="130" rx="80" ry="19" transform="rotate(-20 440 130)" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+  ${[0,1,2,3,4,5,6,7,8,9].map(i=>{const t=i/9;return `<circle cx="${(265+t*110).toFixed(1)}" cy="${(232-t*90-Math.sin(t*3)*14).toFixed(1)}" r="${(4+t*8).toFixed(1)}" fill="#ffd27a" opacity="${(.2+t*.7).toFixed(2)}"/>`}).join('')}
+  <circle cx="378" cy="138" r="15" fill="#fff" stroke="#ff6b5a" stroke-width="6"/>
+  <text x="560" y="62" text-anchor="middle" font-family="Bungee, sans-serif" font-size="30" fill="#ffd27a">x7</text>
+  <circle cx="560" cy="350" r="22" fill="#8cc8ff" opacity=".8"/></svg>`,
+ merge:()=>`<svg viewBox="0 0 640 400" role="img" aria-label="Merge Galaxy: ein Glas voller Planeten mit Gesichtern"><defs><linearGradient id="mb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14063a"/><stop offset=".7" stop-color="#3b0a63"/><stop offset="1" stop-color="#08223f"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7850ff" stop-opacity=".08"/><stop offset="1" stop-color="#ff3d8b" stop-opacity=".22"/></linearGradient></defs>
+  <rect width="640" height="400" fill="url(#mb)"/>${stars(46)}
+  <path d="M170 60 V350 q0 26 26 26 H444 q26 0 26 -26 V60" fill="url(#gl)" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>
+  <line x1="172" y1="118" x2="468" y2="118" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-dasharray="12 10"/>
+  ${planet('m1',258,300,72,'#288cff','#123f73',1)}
+  <g fill="#46c85a" opacity=".85"><ellipse cx="232" cy="292" rx="22" ry="32" transform="rotate(23 232 292)"/><ellipse cx="292" cy="326" rx="20" ry="14"/></g>
+  ${planet('m2',386,318,56,'#ffc346','#73581f',1)}
+  ${planet('m3',370,220,44,'#ff5032','#732416',1)}
+  ${planet('m4',212,196,32,'#cdd4eb','#5c5f69',1)}
+  ${planet('m5',436,250,22,'#ff8c46','#733f1f',1)}
+  ${planet('m6',320,78,30,'#be96ff','#563f73',1)}
+  <circle cx="320" cy="78" r="46" fill="#be96ff" opacity=".15"/>
+  <text x="540" y="200" text-anchor="middle" font-family="Bungee, sans-serif" font-size="26" fill="#ffd23f">+28</text>
+  <text x="96" y="140" text-anchor="middle" font-family="Bungee, sans-serif" font-size="22" fill="#ff3d8b">COMBO</text></svg>`
+};
+const el=document.getElementById('games'),fl=document.getElementById('filters');
+const cats=['Alle',...new Set(GAMES.map(g=>g.cat))];let cur='Alle';
+fl.innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c==='Alle'}" data-c="${c}">${c}</button>`).join('');
+fl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.c;for(const x of fl.children)x.setAttribute('aria-pressed',x===b);render()});
+const SOON=`<article class="game soon"><div class="art"><span class="q">?</span></div><div class="body"><h2>Nächstes Spiel</h2><p>Wird gerade gebaut. Folge auf TikTok oder YouTube, um es als Erster zu spielen.</p><a class="play" href="https://www.tiktok.com/@aganrobgames" target="_blank" rel="noopener">Folgen, um nichts zu verpassen</a></div></article>`;
+function render(){el.innerHTML=GAMES.filter(g=>cur==='Alle'||g.cat===cur).map(g=>`<article class="game" style="--ac:${g.ac||'#ffd23f'}"><a class="art" href="${g.url}" aria-label="${g.name} spielen">${ART[g.art]?ART[g.art]():''}${g.badge?`<span class="badge">${g.badge}</span>`:''}</a>
+  <div class="body"><span class="tag" style="align-self:flex-start;background:rgba(255,255,255,.08);color:var(--ink)">${g.cat}</span><h2>${g.name}</h2><p>${g.text}</p><div class="tags">${g.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+  <div class="top3" id="top-${g.id}"></div>
+  <a class="play" href="${g.url}">Jetzt spielen ▶</a></div></article>`).join('')+(cur==='Alle'?SOON:'');loadTop()}
+render();
+
+/* Live: die besten 3 aus der Merge-Galaxy-Bestenliste (wird ausgeblendet, wenn nicht erreichbar) */
+async function loadTop(){if(!document.getElementById('top-merge'))return;try{
+  const r=await fetch('https://avpkkrswudyctkpxorsp.supabase.co/rest/v1/scores?select=name,score&daily=eq.false&order=score.desc&limit=30',{headers:{apikey:'sb_publishable_K74tmB9hxhdNX8loujFRaw_HZIfq5oM'}});
+  if(!r.ok)return;const rows=await r.json(),seen=new Set(),top=[];
+  for(const x of rows){const k=String(x.name).toLowerCase();if(seen.has(k))continue;seen.add(k);top.push(x);if(top.length>=3)break}
+  if(!top.length)return;
+  const box=document.getElementById('top-merge');box.textContent='';
+  const lab=document.createElement('span');lab.textContent='Top-Spieler: ';box.appendChild(lab);
+  top.forEach((x,i)=>{const b=document.createElement('b');b.textContent=['🥇','🥈','🥉'][i]+' '+x.name+' ('+(x.score|0)+')';box.appendChild(b);if(i<top.length-1)box.appendChild(document.createTextNode('  '))});
+}catch(e){}}
+}
+</script>
+</body>
+</html>
