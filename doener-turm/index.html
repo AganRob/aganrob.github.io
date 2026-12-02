@@ -14,7 +14,7 @@ const UMAMI_ID = '88d8b045-123d-47a3-a514-23446ede846b';
 if (UMAMI_ID && /^https?:$/.test(location.protocol)) {
   const u = document.createElement('script');
   u.defer = true; u.src = 'https://cloud.umami.is/script.js';
-  u.dataset.websiteId = UMAMI_ID;
+  u.dataset.websiteId = UMAMI_ID; u.dataset.domains = "aganrob.github.io";
   document.head.appendChild(u);
 }
 function track(name, data) { try { if (window.umami) umami.track(name, data); } catch (e) {} }
@@ -303,7 +303,7 @@ function drop(){
   const piece={k:cur.k,x,w,h:cur.h,y:cur.y,p:perfect?1:0,sq:1,gold:cur.gold&&perfect};burst(x-w/2,cur.y+cur.h,[200,170,140],3,60);burst(x+w/2,cur.y+cur.h,[200,170,140],3,60);
   stack.push(piece);
   if(cur.k==='brot'){doener++;gain+=10;announce('🥙 DÖNER FERTIG! +10');chord(392,[0,4,7,12,16],70,'triangle',.1);burst(x,cur.y,[255,196,61],40,320);shake=12;flash=.5;slow=.4;zoom=1.12;const fy=cur.y;[0,1,2,3].forEach(i=>setTimeout(()=>{const fx=60+Math.random()*280,yy=fy-80-Math.random()*160;burst(fx,yy,[[255,196,61],[230,57,70],[116,198,78],[255,255,255]][i],36,340);waves.push({x:fx,y:yy,r:10,life:1,c:'255,230,160'});beep(500+i*120,.15,'triangle',.06,1.6)},200+i*220))}
-  if(TITLES[layers])setTimeout(()=>announce(TITLES[layers]),cur.k==='brot'?900:0);
+  const ttl=TITLES[layers];if(ttl)setTimeout(()=>announce(ttl),cur.k==='brot'?900:0);
   score+=gain;log.push(ING[cur.k].e);
   floater(x,cur.y-4,(perfect?'PERFEKT +':'+')+gain+(scharfN>0||gain>2&&!perfect?' 🌶️':''),perfect?'#ffc43d':'#fff',perfect);
   sway+=(x-top.x)*.02;
