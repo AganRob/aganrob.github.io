@@ -202,8 +202,7 @@ window.__music={state:()=>({playing,hasBuf:!!musicBuf,loopA,loopEnd:loopA+LOOP_L
 
 
 /* Live: die besten 3 aus den Bestenlisten aller Spiele (wird ausgeblendet, wenn nicht erreichbar) */
-const TOP_TABLES={merge:'scores',orbit:'orbit_scores',doener:'doener_scores'};
-function loadTop(){for(const [id,tbl] of Object.entries(TOP_TABLES))loadTopFor(id,tbl)}
+function loadTop(){const T={merge:'scores',orbit:'orbit_scores',doener:'doener_scores'};for(const id in T)loadTopFor(id,T[id])}
 async function loadTopFor(id,tbl){if(!document.getElementById('top-'+id))return;try{
   const r=await fetch('https://avpkkrswudyctkpxorsp.supabase.co/rest/v1/'+tbl+'?select=name,score&daily=eq.false&order=score.desc&limit=30',{headers:{apikey:'sb_publishable_K74tmB9hxhdNX8loujFRaw_HZIfq5oM'}});
   if(!r.ok)return;const rows=await r.json(),seen=new Set(),top=[];
