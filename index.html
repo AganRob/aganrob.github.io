@@ -178,7 +178,7 @@ function setUI(){mbtn.setAttribute('aria-pressed',playing);mlab.textContent=play
 function startMusic(){try{initAudio();ac.resume();if(playing)return;playing=true;setUI();
   loadMusic().then(()=>{if(!playing||src)return;const t=ac.currentTime+.05;
     src=ac.createBufferSource();src.buffer=musicBuf;src.loop=true;src.loopStart=loopA;src.loopEnd=loopA+LOOP_LEN;src.connect(master);
-    master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.5,t+1.2);src.start(t)})
+    master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.2,t+2);src.start(t)})
   .catch(()=>{playing=false;loading=null;setUI();mlab.textContent='Musik nicht verfügbar'})}catch(e){}}
 function stopMusic(){if(!playing)return;playing=false;try{const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(.0001,master.gain.value),t);master.gain.exponentialRampToValueAtTime(.0001,t+.4);if(src){src.stop(t+.45);src=null}}catch(e){}setUI()}
 let pref='on';try{pref=localStorage.getItem('sgl_music')||'on'}catch(e){}
