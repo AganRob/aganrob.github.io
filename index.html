@@ -201,13 +201,14 @@ document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidd
 window.__music={state:()=>({playing,hasBuf:!!musicBuf,loopA,loopEnd:loopA+LOOP_LEN,dur:musicBuf&&musicBuf.duration,src:!!src})};
 
 
-/* Live: die besten 3 aus der Merge-Galaxy-Bestenliste (wird ausgeblendet, wenn nicht erreichbar) */
-async function loadTop(){if(!document.getElementById('top-merge'))return;try{
-  const r=await fetch('https://avpkkrswudyctkpxorsp.supabase.co/rest/v1/scores?select=name,score&daily=eq.false&order=score.desc&limit=30',{headers:{apikey:'sb_publishable_K74tmB9hxhdNX8loujFRaw_HZIfq5oM'}});
+/* Live: die besten 3 aus den Bestenlisten aller Spiele (wird ausgeblendet, wenn nicht erreichbar) */
+const TOP_TABLES={merge:'scores',orbit:'orbit_scores',doener:'doener_scores'};
+function loadTop(){for(const [id,tbl] of Object.entries(TOP_TABLES))loadTopFor(id,tbl)}
+async function loadTopFor(id,tbl){if(!document.getElementById('top-'+id))return;try{
+  const r=await fetch('https://avpkkrswudyctkpxorsp.supabase.co/rest/v1/'+tbl+'?select=name,score&daily=eq.false&order=score.desc&limit=30',{headers:{apikey:'sb_publishable_K74tmB9hxhdNX8loujFRaw_HZIfq5oM'}});
   if(!r.ok)return;const rows=await r.json(),seen=new Set(),top=[];
   for(const x of rows){const k=String(x.name).toLowerCase();if(seen.has(k))continue;seen.add(k);top.push(x);if(top.length>=3)break}
-  if(!top.length)return;
-  const box=document.getElementById('top-merge');box.textContent='';
+  const box=document.getElementById('top-'+id);if(!box||!top.length)return;box.textContent='';
   const lab=document.createElement('span');lab.textContent='Top-Spieler: ';box.appendChild(lab);
   top.forEach((x,i)=>{const b=document.createElement('b');b.textContent=['🥇','🥈','🥉'][i]+' '+x.name+' ('+(x.score|0)+')';box.appendChild(b);if(i<top.length-1)box.appendChild(document.createTextNode('  '))});
 }catch(e){}}
