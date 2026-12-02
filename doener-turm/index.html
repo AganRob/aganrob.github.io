@@ -139,7 +139,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="toast"></div>
 
 <script>
-{
+(()=>{
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 const VW=400,VH=700;
@@ -200,6 +200,11 @@ const TITLES={10:'KLEINER DÖNER',20:'DÖNER MIT ALLES!',40:'MEGA-DÖNER!',60:'D
 /* --- Spielzustand --- */
 let state='menu',mode='endless',rnd,stack,cur,score,layers,perfects,streak,maxStreak,doener,camY,camT,t=0,shake=0,parts=[],falling=[],floaters=[],log=[],scharf=0,scharfN=0,sway=0,dieT=0,flash=0;
 let chase=[],chaseK=-1,chaseTop=false,ticket=null,idleT=0;
+/* --- Bot-Schutz: nur echte Berührungen/Tasten zählen; der Eingabe-Rhythmus wird mit dem Ergebnis geprüft --- */
+let botGuard;function gReset(){botGuard={n:0,un:0,ts:[]}}gReset();
+function gOk(e){if(!e||e.isTrusted===false){botGuard.un++;return false}botGuard.n++;botGuard.ts.push(performance.now());if(botGuard.ts.length>300)botGuard.ts.shift();return true}
+function gMeta(){const d=[];for(let i=1;i<botGuard.ts.length;i++)d.push(botGuard.ts[i]-botGuard.ts[i-1]);const m=d.length?d.reduce((a,b)=>a+b,0)/d.length:0,sd=d.length?Math.sqrt(d.reduce((a,b)=>a+(b-m)*(b-m),0)/d.length):0;return{n:botGuard.n,un:botGuard.un,wd:navigator.webdriver===true,cv:m?Math.round(sd/m*1000)/1000:0,min:d.length?Math.round(Math.min(...d)):0}}
+
 const GROUND=600;
 
 function topY(){const s=stack[stack.length-1];return s.y}
@@ -219,7 +224,7 @@ function reset(seed){
 
 function getTicket(){ticket=sbFetch('rpc/start_round',{method:'POST',body:JSON.stringify({p_game:'doener'})}).then(r=>r.json()).catch(()=>null)}
 function start(md){
-  if(needName())return;getTicket();nameIn.blur();$('pname').textContent=pname;
+  if(needName())return;getTicket();gReset();nameIn.blur();$('pname').textContent=pname;
   mode=md;reset(md==='daily'?dayKey*7919:(Math.random()*2**31)|0);
   chaseK=-1;chaseTop=false;loadChase(md==='daily');
   state='play';updMeter();
@@ -433,7 +438,7 @@ async function sbFetch(path,opt={}){const c=new AbortController(),tm=setTimeout(
 async function submitScore(sc,daily){
   $('rank').textContent='Wird eingetragen …';
   try{const tk=await ticket;ticket=null;if(!tk)throw new Error('kein Ticket');
-    const n=await (await sbFetch('rpc/submit_score',{method:'POST',body:JSON.stringify({p_ticket:tk,p_name:pname,p_score:sc,p_daily:!!daily,p_day:dayKey})})).json();
+    const n=await (await sbFetch('rpc/submit_score',{method:'POST',body:JSON.stringify({p_ticket:tk,p_name:pname,p_score:sc,p_daily:!!daily,p_day:dayKey,p_meta:gMeta()})})).json();
     $('rank').textContent=n>0?'🏆 Platz '+n+(daily?' in der Tages-Challenge':' weltweit'):'Ergebnis konnte nicht eingetragen werden';
   }catch(e){$('rank').textContent='Bestenliste gerade nicht erreichbar'}
 }
@@ -474,14 +479,14 @@ async function copy(txt){
 }
 
 /* --- Eingabe --- */
-cv.addEventListener('pointerdown',e=>{e.preventDefault();getAC();drop()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();getAC();if(state==='play'&&!gOk(e))return;drop()});
 addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowDown'){
     if(e.target===nameIn&&e.code==='Enter'){e.preventDefault();start('endless');return}
     if(e.target.tagName==='INPUT')return;
     if(e.target.tagName==='BUTTON'&&state!=='play')return;
     e.preventDefault();getAC();
-    if(state==='play')drop();else if(state==='menu')start('endless');else if(state==='over')start(mode);
+    if(state==='play'){if(e.repeat||!gOk(e))return;drop()}else if(state==='menu')start('endless');else if(state==='over')start(mode);
   }
 });
 $('bPlay').onclick=()=>start('endless');
@@ -492,9 +497,8 @@ $('bChal').onclick=()=>{track('herausforderung_gesendet',{spiel:'doener',punkte:
 $('bHome').onclick=()=>{state='menu';$('over').classList.add('hide');renderMenu();idleScene();$('menu').classList.remove('hide')};
 document.addEventListener('visibilitychange',()=>{last=performance.now();try{if(ac){document.hidden?ac.suspend():ac.resume()}}catch(e){}});
 
-window.DT={start,drop,info:()=>({state,score,layers,perfects,streak,scharf,scharfN,doener,w:stack&&stack[stack.length-1].w,cur:cur&&{x:cur.x,w:cur.w},top:stack&&stack[stack.length-1].x}),aim:()=>{if(cur)cur.x=stack[stack.length-1].x},step:dt=>update(dt)};
 requestAnimationFrame(loop);
-}
+})();
 </script>
 </body>
 </html>
