@@ -478,7 +478,7 @@ function update(rdt){
   if(!demo&&state==='play'){
     chainT-=dt;if(chainT<=0)chain=0;
     /* Elfen holen auf */
-    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.8:2.2))}missed=Math.max(-2.5,Math.min(3.2,missed));
+    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.5:1.83))}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;say('elf','close',true)}
     {const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
     talkT-=dt;if(talkT<=0){talkT=11+Math.random()*5;talkWho=1-talkWho;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
