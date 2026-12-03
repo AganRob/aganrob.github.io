@@ -266,13 +266,14 @@ const SAY={
  santa:['Muffel! Wir sollen dich zum Schlitten bringen!','Hufe frei, wir kommen! 🦌','Wir sind die schnellsten Tiere am Nordpol!','Hast du Karotten dabei?','Unser Geweih ist schon geschmückt!','Galopp, Galopp! Gleich haben wir dich!','Auf die Hufe, fertig, LOS!','Wir ziehen dich nach Hause zum Fest!','Zum Glück fliegen wir heute nicht – wir rennen!','Du bist schneller als gedacht, Muffel!','Wir haben Glöckchen und Ausdauer!'],
  santaClose:['Gleich hab ich dich am Haken – äh, am Geweih!','Nur noch ein Hufschlag!','Ab auf den Schlitten mit dir!','Gleich gibt es Rentier-Kuscheln!'],
  santaSock:['Pfui! Das riecht schlimmer als unser Stall! 🤢','Mein Geweih rollt sich ein!','Rückwärts galoppieren! SOFORT!','Igitt! Sogar die Karotten welken!','Das stinkt bis zum Nordpol!'],
+ peek:['Kuckuck, Muffel! 👀','Wir sind noch da!','Huhu! Nicht vergessen!','Wir kommen näher!','Pssst… gleich haben wir dich!'],
  intro:['Muffel! Warte auf uns!','Hiergeblieben, Muffel!','Wir kriegen dich! 🎄'],
  handover:['Wir holen die Rentiere! 🦌','Rentiere, schnappt ihn euch!','Jetzt kommen die Profis!'],
  close:['Hab dich gleich, Muffel!','Fast! Gleich gibt es Weihnachtsküsschen!','Sing mit uns, Muffel!','Gleich bist du geschmückt!','Die Zipfelmütze ist schon bereit!','Nur noch ein Sprung, dann haben wir dich!','Ho ho ho – ganz nah!','Lauf nur, wir haben Ausdauer!']
 };
 let lastSockTalk=-99,bubbles=[],talkT=7,talkWho=0;
 function say(who,list,force){if(state!=='play')return;if(who==='elf'&&level===2)list={elf:'santa',close:'santaClose',elfSock:'santaSock'}[list]||list;const now=bubbles.find(b=>b.who===who);if(now&&!force&&now.life>.6)return;bubbles=bubbles.filter(b=>b.who!==who);const arr=SAY[list];bubbles.push({who,txt:arr[(Math.random()*arr.length)|0],life:3,age:0,santa:who==='elf'&&level===2&&list!=='handover'})}
-let introT=0,level=1,missed=-2.5,sockSp=650,lastSockX=0,socks=0,elfGap=250,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
+let peekT=12,peek=0,dispGap=250,introT=0,level=1,missed=-2.5,sockSp=650,lastSockX=0,socks=0,elfGap=250,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
 function hsh(n){n=Math.imul(n^0x5bd1e995,0x9E3779B1);n^=n>>>15;n=Math.imul(n,0x85ebca6b);n^=n>>>13;return((n>>>0)%10000)/10000}
 const R_=()=>demo?Math.random():rnd();
 function speedAt(m){return Math.min(610,270+m*.5)}
@@ -334,7 +335,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;peekT=11;peek=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -481,6 +482,8 @@ function update(rdt){
     /* Elfen holen auf */
     if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.5:1.83))}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;say('elf','close',true)}
+    peekT-=dt;if(peekT<=0){peekT=11+Math.random()*7;if(elfGap>115&&introT<=0&&missed<3){peek=2.6;say('elf','peek',true)}}
+    if(peek>0)peek=Math.max(0,peek-dt);
     if(introT>0){introT-=dt;const f=Math.max(0,Math.min(1,(1.8-introT)/1.4));elfGap=62+(140-missed*38-62)*f*f}
     else{const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
     talkT-=dt;if(talkT<=0){talkT=11+Math.random()*5;talkWho=1-talkWho;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
@@ -504,6 +507,7 @@ function update(rdt){
       if(!b.dead&&b.x>wx+40&&!b.ok){b.ok=1;bonus+=3;floater(wx,pl.y-80,'AUSGEWICHEN +3','#9be7ff')}}
     balls=balls.filter(b=>!b.dead&&b.y<900&&b.x<camX+Rv+200);
   }
+  {const pa=peek>0?Math.sin(Math.PI*(1-peek/2.6)):0;dispGap=elfGap>78?elfGap+(78-elfGap)*pa:elfGap}
   santaT-=dt;
   if(!demo){score=Math.floor(scoreF)+bonus;showScore();uiT-=rdt;if(uiT<=0){uiT=.1;updMeter()}}
   pl.run+=dt*v/22;
@@ -685,11 +689,11 @@ function draw(){
   if(active.kaffee>0){for(let i=0;i<6;i++){ctx.fillStyle=`rgba(255,${140+i*15},40,${.5-i*.07})`;ctx.beginPath();ctx.arc(px-18-i*10+Math.random()*4,pl.y-20+Math.random()*6,9-i,0,7);ctx.fill()}}
   if(active.ballon>0){const bx=px+6,by=pl.y-110+Math.sin(t*3)*4;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+14,pl.y-24);ctx.quadraticCurveTo(px+20,pl.y-60,bx,by+22);ctx.stroke();ctx.fillStyle='#ff4d8d';ctx.beginPath();ctx.ellipse(bx,by,18,22,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(bx-6,by-8,4,7,-.4,0,7);ctx.fill()}
   if(active.magnet>0){ctx.strokeStyle='rgba(230,57,70,'+(.35-((t*1.5)%1)*.35)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,pl.y-22,40+((t*1.5)%1)*150,0,7);ctx.stroke()}
-  if(level===2&&!demo){for(let k=0;k<3;k++){const ex=px-elfGap-k*62;if(ex>camX+L-60)drawReindeer(ex-50,groundAt(ex-50),pl.run*1.1+k*1.3,k)}}else{const n=demo?2:3;for(let k=0;k<n;k++){const ex=px-(demo?92:elfGap)-k*30;if(ex>camX+L-30)drawElf(ex,groundAt(ex),pl.run*1.15+k*1.7,k)}}
+  if(level===2&&!demo){for(let k=0;k<3;k++){const ex=px-dispGap-k*62;if(ex>camX+L-60)drawReindeer(ex-50,groundAt(ex-50),pl.run*1.1+k*1.3,k)}}else{const n=demo?2:3;for(let k=0;k<n;k++){const ex=px-(demo?92:dispGap)-k*30;if(ex>camX+L-30)drawElf(ex,groundAt(ex),pl.run*1.15+k*1.7,k)}}
   for(const b of balls){ctx.save();ctx.translate(b.x,b.y-10);ctx.rotate(b.rot||0);ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.fillStyle='#cfd8ea';ctx.beginPath();ctx.arc(3,3,5,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='rgba(255,255,255,.4)';for(let i=1;i<4;i++){ctx.beginPath();ctx.arc(b.x-i*12,b.y-10+Math.sin(i+t*20)*2,4-i,0,7);ctx.fill()}}
   drawMuffel(px,pl.y);
-  for(const b of bubbles){let ax,ay;if(b.who==='muffel'){ax=px+6;ay=pl.y-72}else{const ex=px-elfGap;if(ex<camX+L+14){ax=camX+L+22;ay=groundAt(camX+L+22)+95;if(!b.off){b.off=1;b.txt=(b.santa?'🦌 ':'🧝 ')+b.txt}}else{ax=ex;ay=groundAt(ex)-(b.santa?100:70)}}drawBubble(ax,ay,b)}
+  for(const b of bubbles){let ax,ay;if(b.who==='muffel'){ax=px+6;ay=pl.y-72}else{const ex=px-dispGap;if(ex<camX+L+14){ax=camX+L+22;ay=groundAt(camX+L+22)+95;if(!b.off){b.off=1;b.txt=(b.santa?'🦌 ':'🧝 ')+b.txt}}else{ax=ex;ay=groundAt(ex)-(b.santa?100:70)}}drawBubble(ax,ay,b)}
   if(active.schild>0||shieldInv>0){ctx.strokeStyle='rgba(76,201,240,'+(.45+Math.sin(t*8)*.2)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,pl.y-26,34,0,7);ctx.stroke()}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
   ctx.textAlign='center';ctx.textBaseline='middle';
