@@ -266,12 +266,13 @@ const SAY={
  santa:['Muffel! Wir sollen dich zum Schlitten bringen!','Hufe frei, wir kommen! 🦌','Wir sind die schnellsten Tiere am Nordpol!','Hast du Karotten dabei?','Unser Geweih ist schon geschmückt!','Galopp, Galopp! Gleich haben wir dich!','Auf die Hufe, fertig, LOS!','Wir ziehen dich nach Hause zum Fest!','Zum Glück fliegen wir heute nicht – wir rennen!','Du bist schneller als gedacht, Muffel!','Wir haben Glöckchen und Ausdauer!'],
  santaClose:['Gleich hab ich dich am Haken – äh, am Geweih!','Nur noch ein Hufschlag!','Ab auf den Schlitten mit dir!','Gleich gibt es Rentier-Kuscheln!'],
  santaSock:['Pfui! Das riecht schlimmer als unser Stall! 🤢','Mein Geweih rollt sich ein!','Rückwärts galoppieren! SOFORT!','Igitt! Sogar die Karotten welken!','Das stinkt bis zum Nordpol!'],
+ intro:['Muffel! Warte auf uns!','Hiergeblieben, Muffel!','Wir kriegen dich! 🎄'],
  handover:['Wir holen die Rentiere! 🦌','Rentiere, schnappt ihn euch!','Jetzt kommen die Profis!'],
  close:['Hab dich gleich, Muffel!','Fast! Gleich gibt es Weihnachtsküsschen!','Sing mit uns, Muffel!','Gleich bist du geschmückt!','Die Zipfelmütze ist schon bereit!','Nur noch ein Sprung, dann haben wir dich!','Ho ho ho – ganz nah!','Lauf nur, wir haben Ausdauer!']
 };
 let lastSockTalk=-99,bubbles=[],talkT=7,talkWho=0;
 function say(who,list,force){if(state!=='play')return;if(who==='elf'&&level===2)list={elf:'santa',close:'santaClose',elfSock:'santaSock'}[list]||list;const now=bubbles.find(b=>b.who===who);if(now&&!force&&now.life>.6)return;bubbles=bubbles.filter(b=>b.who!==who);const arr=SAY[list];bubbles.push({who,txt:arr[(Math.random()*arr.length)|0],life:3,age:0,santa:who==='elf'&&level===2&&list!=='handover'})}
-let level=1,missed=-2.5,sockSp=650,lastSockX=0,socks=0,elfGap=250,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
+let introT=0,level=1,missed=-2.5,sockSp=650,lastSockX=0,socks=0,elfGap=250,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
 function hsh(n){n=Math.imul(n^0x5bd1e995,0x9E3779B1);n^=n>>>15;n=Math.imul(n,0x85ebca6b);n^=n>>>13;return((n>>>0)%10000)/10000}
 const R_=()=>demo?Math.random():rnd();
 function speedAt(m){return Math.min(610,270+m*.5)}
@@ -333,7 +334,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=250;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -346,7 +347,7 @@ function start(md){
   track('spiel_start',{spiel:'muffel',modus:md==='daily'?'tages-challenge':'endlos'});
   $('menu').classList.add('hide');$('over').classList.add('hide');$('lbov').classList.add('hide');$('hud').style.opacity=1;$('pname').style.opacity=1;$('home').style.display='none';
   $('score').textContent='0';$('sbest').textContent='Rekord '+best;$('sbest').className='';
-  sfx.start();playMusic();musicLevel(.34);
+  sfx.start();playMusic();musicLevel(.34);setTimeout(()=>say('elf','intro',true),350);
 }
 
 /* --- Partikel & Texte --- */
@@ -480,7 +481,8 @@ function update(rdt){
     /* Elfen holen auf */
     if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.5:1.83))}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;say('elf','close',true)}
-    {const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
+    if(introT>0){introT-=dt;const f=Math.max(0,Math.min(1,(1.8-introT)/1.4));elfGap=62+(140-missed*38-62)*f*f}
+    else{const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
     talkT-=dt;if(talkT<=0){talkT=11+Math.random()*5;talkWho=1-talkWho;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
     for(const b of bubbles){b.life-=dt;b.age+=dt}bubbles=bubbles.filter(b=>b.life>0);
     if(camX>200&&!elfTold){elfTold=true;announce('🧦 Sammle Stinkesocken – sonst holen dich die Elfen!')}
