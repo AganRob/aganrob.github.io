@@ -78,9 +78,20 @@ footer{color:var(--mute);font-size:14px;text-align:center}
 @media (prefers-reduced-motion:reduce){.mbtn .bars i{animation:none!important}}
 footer{padding-bottom:96px!important}
 @media (prefers-reduced-motion:reduce){.game{transition:none}.game:hover{transform:none}}
+/* ===== Weihnachts-Deko: Lichterkette oben, Schnee auf den Karten, fallender Schnee ===== */
+#xmasLights{position:absolute;left:0;right:0;top:0;height:54px;pointer-events:none;z-index:3;overflow:hidden}
+#xmasLights svg{width:100%;height:100%;display:block}
+#xmasLights .b{animation:glow 3.2s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.game{position:relative}
+.game::before{content:"";position:absolute;left:-2px;right:-2px;top:-1px;height:16px;z-index:2;pointer-events:none;background:radial-gradient(circle at 10px 2px,#f4f8ff 9px,transparent 10px) 0 0/26px 16px repeat-x,linear-gradient(#f4f8ff,#f4f8ff) 0 0/100% 5px no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+header.band{padding-top:calc(clamp(28px,4vw,56px) + 26px)}
+@media (prefers-reduced-motion:reduce){#xmasLights .b{animation:none}}
 </style>
 </head>
 <body>
+<div id="xmasLights" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
 <header class="band">
   <div class="top">
     <div class="brand"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M14 4h36c8 0 12 8 13 18 1 9 0 18-7 20-5 1-8-3-11-8H19c-3 5-6 9-11 8-7-2-8-11-7-20C2 12 6 4 14 4z" fill="#ff3d8b"/><rect x="10" y="17" width="16" height="6" rx="2" fill="#fdf6ea"/><rect x="15" y="12" width="6" height="16" rx="2" fill="#fdf6ea"/><circle cx="44" cy="14" r="4" fill="#ffd23f"/><circle cx="52" cy="21" r="4" fill="#1fd6c4"/><circle cx="44" cy="28" r="4" fill="#8cc8ff"/><circle cx="36" cy="21" r="4" fill="#fff"/></svg><div><p class="kick">AganRobGame's</p><h1 class="logo">Spiele gegen Langeweile</h1></div></div>
@@ -204,7 +215,6 @@ function unlock(e){if(e.target&&e.target.closest&&e.target.closest('#mbtn'))retu
 // Kurzer Abenteuer-Klang beim Antippen von "Jetzt spielen"
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.play'))return;try{initAudio();ac.resume();const t=ac.currentTime;[62,69,74,78].forEach((m,i)=>osc(ac,'triangle',mf(m+12),t+i*.06,.005,.35,.08,[dry,wet],5000))}catch(err){}});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing)ac.resume().then(setUI)});
-window.__music={state:()=>({playing,hasBuf:!!musicBuf,loopA,loopEnd:loopA+LOOP_LEN,dur:musicBuf&&musicBuf.duration,src:!!src})};
 
 
 /* Live: die besten 3 aus den Bestenlisten aller Spiele (wird ausgeblendet, wenn nicht erreichbar) */
@@ -218,6 +228,27 @@ async function loadTopFor(id,tbl){if(!document.getElementById('top-'+id))return;
   top.forEach((x,i)=>{const b=document.createElement('b');b.textContent=['🥇','🥈','🥉'][i]+' '+x.name+' ('+(x.score|0)+')';box.appendChild(b);if(i<top.length-1)box.appendChild(document.createTextNode('  '))});
 }catch(e){}}
 }
+</script>
+<script>
+/* Weihnachts-Deko: Lichterkette und Schneefall (nur Optik, keine Daten) */
+(()=>{
+const box=document.getElementById('xmasLights');
+function lights(){const W=Math.max(320,innerWidth),seg=Math.max(90,Math.min(140,W/8)),n=Math.ceil(W/seg),cols=['#ff5a5a','#ffd23f','#5dfc8f','#6fd3ff','#ff8ae0'];
+  let p='',b='',k=0;for(let i=0;i<n;i++){const x0=i*seg,x1=x0+seg;p+=`M${x0} 6 Q${x0+seg/2} 40 ${x1} 6 `;
+    const nb=W<600?4:6;for(let j=1;j<nb;j++){const f=j/nb,x=x0+seg*f,y=6+2*(1-f)*f*34;const c=cols[k%5];b+=`<g class="b" style="animation-delay:${(k*.37)%3.2}s"><circle cx="${x}" cy="${y+8}" r="9" fill="${c}" opacity=".22"/><rect x="${x-2.5}" y="${y}" width="5" height="4" rx="1" fill="#2c3a2c"/><ellipse cx="${x}" cy="${y+9}" rx="4.2" ry="6" fill="${c}"/><ellipse cx="${x-1.3}" cy="${y+7}" rx="1.2" ry="2" fill="#fff" opacity=".6"/></g>`;k++}}
+  box.innerHTML=`<svg viewBox="0 0 ${W} 54" preserveAspectRatio="none"><path d="${p}" stroke="#1f3a24" stroke-width="2.2" fill="none"/>${b}</svg>`}
+lights();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(lights,200)});
+const cv=document.getElementById('snow'),ctx=cv.getContext('2d');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){cv.style.display='none';return}
+let W,H,D,fl=[];function rs(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const n=Math.round(Math.min(140,W*H/9000));while(fl.length<n)fl.push(mk(true));fl.length=n}
+function mk(any){return{x:Math.random()*W,y:any?Math.random()*H:-10,r:.8+Math.random()*2.6,s:18+Math.random()*45,w:Math.random()*6,a:.35+Math.random()*.5}}
+rs();addEventListener('resize',rs);let last=performance.now();
+function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';
+  for(const p of fl){p.y+=p.s*dt;p.w+=dt;p.x+=Math.sin(p.w)*10*dt;if(p.y>H+5){Object.assign(p,mk(false))}ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+  if(!document.hidden)requestAnimationFrame(f)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=performance.now();requestAnimationFrame(f)}});
+requestAnimationFrame(f);
+})();
 </script>
 </body>
 </html>
