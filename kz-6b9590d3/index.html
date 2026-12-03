@@ -99,6 +99,10 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 @keyframes sp{to{transform:rotate(360deg)}}
 code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
 ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{background:var(--card2);border-radius:16px;padding:10px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--ink)}
+.badge b{display:block;font-size:26px;line-height:1.2;margin-bottom:2px}
+.badge.off{opacity:.35;filter:grayscale(1)}
 .conf{font-size:12px;font-weight:700;padding:3px 10px;border-radius:9px;background:rgba(47,180,124,.12);color:var(--ok)}
 @media (min-width:700px){body{max-width:640px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -190,11 +194,13 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
     <button id="wCopy" style="width:100%">Watch-Schlüssel kopieren</button>
   </div>
   <div class="card">
-    <h2>Gerät</h2>
-    <p class="mute small" style="margin-top:0">Tipp: In Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>, dann ist die App wie eine echte App da. Beim ersten Öffnen dort einmal den Zugangsschlüssel einfügen.</p>
-    <button id="keyCopy" style="width:100%;margin-bottom:8px">Zugangsschlüssel kopieren</button>
-    <button class="danger" id="logout" style="width:100%">Auf diesem Gerät abmelden</button>
+    <h2>🏆 Deine Erfolge</h2>
+    <div class="stat" id="achStats"></div>
+    <div class="stat" id="achStats2" style="margin-top:12px"></div>
+    <h2 style="margin:16px 0 8px;font-size:15px">Abzeichen</h2>
+    <div class="badges" id="achBadges"></div>
   </div>
+  <button id="logout" style="width:100%;background:none;color:var(--mute);font-size:14px;font-weight:600;margin-bottom:8px">Auf diesem Gerät abmelden</button>
 </section>
 </main>
 
@@ -432,12 +438,29 @@ $('wSave').onclick=async()=>{const v=parseFloat(String($('wIn').value).replace('
   try{await api('setWeight',{day:today(),kg:v});S.weights=(S.weights||[]).filter(x=>x.day!==today()).concat([{day:today(),kg:v}]).sort((a,b)=>a.day<b.day?-1:1);$('wIn').value='';renderWeight();renderHeute();toast('Gewicht gespeichert ✓')}catch(e){toast(e.message)}};
 
 /* --- Profil --- */
+let HIST=null;
+async function loadHist(){try{HIST=await api('history',{from:addDays(today(),-90)});renderAch()}catch(e){}}
+function renderAch(){
+  const meals=(HIST&&HIST.meals)||S.meals||[];const byDay={};for(const m of meals)byDay[m.day]=(byDay[m.day]||0)+m.kcal;
+  let streak=0;{let d=byDay[today()]?today():addDays(today(),-1);while(byDay[d]){streak++;d=addDays(d,-1)}}
+  const last30=[...Array(30)].map((_,i)=>addDays(today(),-i)).filter(d=>byDay[d]).length;
+  const g=goalKcal();const w7=[...Array(7)].map((_,i)=>addDays(today(),-i)).filter(d=>byDay[d]);
+  const inGoal=w7.filter(d=>byDay[d]<=g*1.05&&byDay[d]>=g*.6).length;const avg=w7.length?w7.reduce((a,d)=>a+byDay[d],0)/w7.length:0;
+  const fasts=(S.fasts||[]).filter(f=>f.ended_at).map(f=>(new Date(f.ended_at)-new Date(f.started_at))/36e5);const best=fasts.length?Math.max(...fasts):0;
+  const fastsOk=(S.fasts||[]).filter(f=>f.ended_at&&(new Date(f.ended_at)-new Date(f.started_at))/36e5>=+f.goal_hours).length;
+  const w=S.weights||[];const lost=w.length>1?(+w[0].kg)-(+w[w.length-1].kg):0;
+  const st=(v,l)=>h('div',{},h('b',{text:v}),h('span',{text:l}));
+  $('achStats').replaceChildren(st(streak+(streak===1?' Tag':' Tage'),'🔥 Serie'),st(inGoal+' / 7','🎯 im Ziel'),st(avg?fmt(avg):'–','⌀ kcal (7 T)'));
+  $('achStats2').replaceChildren(st(best?best.toFixed(1).replace('.',',')+' h':'–','⏱️ längstes Fasten'),st(lost>0?'−'+lost.toFixed(1).replace('.',',')+' kg':'–','⚖️ seit Start'),st(String(last30),'📅 Tage (30 T)'));
+  const steps=Math.max(0,...(S.activity||[]).map(a=>a.steps),...((HIST&&HIST.activity)||[]).map(a=>a.steps));
+  const B=[['🍽️','Erster Eintrag',meals.length>0],['🔥','3 Tage am Stück',streak>=3],['🌟','7 Tage am Stück',streak>=7],['🎯','5 Tage im Ziel',inGoal>=5],
+    ['⏱️','Erstes 16-h-Fasten',fasts.some(x=>x>=16)],['🏅','10× Fastenziel',fastsOk>=10],['⚖️','−1 kg',lost>=1],['💪','−5 kg',lost>=5],['👟','10.000 Schritte',steps>=10000]];
+  $('achBadges').replaceChildren(...B.map(([e,t,ok])=>h('div',{class:'badge'+(ok?'':' off'),title:t},h('b',{text:e}),t)))}
 function renderProfil(){const p=P();$('pSex').value=p.sex;$('pAge').value=p.age;$('pH').value=p.h;$('pTarget').value=p.target;$('pAct').value=String(p.act);$('pGoal').value=String(p.goal);$('pWatch').value=String(p.watch);$('pKcal').value=p.kcal||'';$('pCalc').textContent=bmrInfo();
-  $('wUrl').textContent=API;$('wKey').textContent=store.get('wkey','')||'(Watch-Schlüssel – bekommst du separat)'}
+  renderAch();if(!HIST)loadHist();$('wUrl').textContent=API;$('wKey').textContent=store.get('wkey','')||'(Watch-Schlüssel – bekommst du separat)'}
 $('pSave').onclick=async()=>{const d={sex:$('pSex').value,age:+$('pAge').value||30,h:+$('pH').value||168,target:+String($('pTarget').value).replace(',','.')||null,act:+$('pAct').value,goal:+$('pGoal').value,watch:+$('pWatch').value,kcal:+$('pKcal').value||''};
   try{await api('setProfile',{data:d});S.profile=d;renderAll();toast('Gespeichert ✓')}catch(e){toast(e.message)}};
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){prompt('Kopieren:',t)}}
-$('keyCopy').onclick=()=>copyText(KEY,'Zugangsschlüssel kopiert');
 $('wCopy').onclick=()=>{const w=store.get('wkey','');if(!w){toast('Watch-Schlüssel fehlt auf diesem Gerät');return}copyText(w,'Watch-Schlüssel kopiert')};
 $('logout').onclick=()=>{if(!confirm('Auf diesem Gerät abmelden? Die Daten bleiben gespeichert.'))return;store.del('key');store.del('cache');KEY='';lock()};
 
