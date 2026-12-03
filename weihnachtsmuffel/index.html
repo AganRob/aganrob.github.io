@@ -276,7 +276,7 @@ function say(who,list,force){if(state!=='play')return;if(who==='elf'&&level===2)
 let peekT=12,peek=0,dispGap=250,introT=0,level=1,missed=-2.5,sockSp=650,lastSockX=0,socks=0,elfGap=250,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
 function hsh(n){n=Math.imul(n^0x5bd1e995,0x9E3779B1);n^=n>>>15;n=Math.imul(n,0x85ebca6b);n^=n>>>13;return((n>>>0)%10000)/10000}
 const R_=()=>demo?Math.random():rnd();
-function speedAt(m){return Math.min(610,270+m*.5)}
+function speedAt(m){return Math.min(560,260+m*.4)}
 
 /* --- Dächer, Hindernisse, Kekse und Geschenke erzeugen --- */
 function addRoof(){
@@ -284,7 +284,7 @@ function addRoof(){
   let gap,w,y,sled=0;
   if(demo){gap=40;w=280+Math.random()*220;y=500+((Math.random()*3)|0)*20}
   else{
-    const maxGap=Math.min(sp*.6,130+d*120);
+    const maxGap=Math.min(sp*.52,115+d*100);
     gap=55+R_()*(maxGap-55);if(R_()<.2)gap=Math.max(45,gap*.5);
     if(m>120&&R_()<.16){gap=Math.min(sp*1.25,420);sled=1}
     w=Math.max(150,540-d*280+R_()*(380-d*160));
@@ -302,7 +302,7 @@ function addRoof(){
   let ox=r.x+80;
   if(r.x>1100){
     while(ox<r.x+r.w-100){
-      if(R_()<.5+d*.3){
+      if(R_()<.4+d*.24){
         const p=R_();let o;
         if(m>280&&p<.18){o={k:'kugel',x:ox,w:30,h:30,y0:r.y-118-R_()*25,ph:R_()*6.3,c:['#e63946','#ffc43d','#6cc04a','#4cc9f0'][(R_()*4)|0]};if(!kugelTold&&state==='play'){kugelTold=true;setTimeout(()=>announce('🔴 Vorsicht, Kugeln!'),600)}}
         else if(p<.45)o={k:'kamin',x:ox,w:34,h:52+R_()*(20+d*30),solid:1};
@@ -335,7 +335,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;peekT=11;peek=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;peekT=9;peek=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -480,9 +480,9 @@ function update(rdt){
   if(!demo&&state==='play'){
     chainT-=dt;if(chainT<=0)chain=0;
     /* Elfen holen auf */
-    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.5:1.83))}missed=Math.max(-2.5,Math.min(3.2,missed));
+    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.8:2.2))}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;say('elf','close',true)}
-    peekT-=dt;if(peekT<=0){peekT=11+Math.random()*7;if(elfGap>115&&introT<=0&&missed<3){peek=2.6;say('elf','peek',true)}}
+    peekT-=dt;if(peekT<=0){peekT=8+Math.random()*2;if(elfGap>115&&introT<=0&&missed<3){peek=2.6;say('elf','peek',true)}}
     if(peek>0)peek=Math.max(0,peek-dt);
     if(introT>0){introT-=dt;const f=Math.max(0,Math.min(1,(1.8-introT)/1.4));elfGap=62+(140-missed*38-62)*f*f}
     else{const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
