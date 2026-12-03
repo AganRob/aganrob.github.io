@@ -228,6 +228,8 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
   <div id="t-suche" style="display:none">
     <label for="qIn">Produktname oder Barcode-Nummer</label>
     <div class="row"><input id="qIn" placeholder="z. B. Skyr Natur oder 4008400401621" enterkeyhint="search"><button id="scanBtn" style="flex:none" aria-label="Barcode scannen">▦</button></div>
+    <input type="file" id="bcIn" accept="image/*" capture="environment" style="display:none">
+    <button class="pri" id="bcPhoto" style="width:100%;margin-top:8px">▦ Barcode fotografieren</button>
     <video id="scanVid" playsinline muted style="width:100%;border-radius:14px;margin-top:8px;display:none"></video>
     <button class="pri" id="qGo" style="width:100%;margin-top:10px">Suchen</button>
     <div class="list" id="qRes" style="margin-top:8px"></div>
@@ -368,7 +370,10 @@ $('qGo').onclick=()=>{const q=$('qIn').value.trim();if(q)offSearch(q)};
 $('qIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('qGo').click()}});
 let scanStream=null,scanTimer=null;
 async function stopScan(){clearInterval(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('scanVid').style.display='none'}
-$('scanBtn').onclick=async()=>{if(!('BarcodeDetector' in window)){toast('Barcode-Scan geht auf diesem Gerät nicht – bitte Nummer eintippen oder Produkt suchen.');$('qIn').focus();return}
+$('bcPhoto').onclick=()=>$('bcIn').click();
+$('bcIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=$('bcPhoto'),old=b.textContent;b.disabled=true;b.replaceChildren(h('span',{class:'spin'}),'Barcode wird gelesen …');
+  try{const img=await shrink(f);const j=await api('barcode',{image:img,mime:'image/jpeg'});$('qIn').value=j.code;offSearch(j.code)}catch(err){if(err.message!=='401')toast(err.message)}finally{b.disabled=false;b.textContent=old}};
+$('scanBtn').onclick=async()=>{if(!('BarcodeDetector' in window)){$('bcIn').click();return}
   if(scanStream){stopScan();return}try{const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('scanVid');v.srcObject=scanStream;v.style.display='block';await v.play();
     scanTimer=setInterval(async()=>{try{const c=await det.detect(v);if(c.length){const code=c[0].rawValue;stopScan();$('qIn').value=code;offSearch(code)}}catch(e){}},400)}catch(e){toast('Kamera nicht verfügbar');stopScan()}};
 
