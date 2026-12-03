@@ -335,7 +335,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;peekT=7;peek=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];lastSockTalk=-99;talkT=2.5;talkWho=0;peekT=6;peek=0;introT=3.2;level=1;missed=-2.5;sockSp=650;lastSockX=0;socks=0;elfGap=62;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -482,7 +482,7 @@ function update(rdt){
     /* Elfen holen auf */
     if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*(level===2?1.8:2.2))}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;say('elf','close',true)}
-    peekT-=dt;if(peekT<=0){peekT=6+Math.random()*2;if(elfGap>115&&introT<=0&&missed<3){peek=2.6;say('elf','peek',true)}}
+    peekT-=dt;if(peekT<=0){peekT=5.6+Math.random()*.8;if(elfGap>115&&introT<=0&&missed<3){peek=2.6;say('elf','peek',true)}}
     if(peek>0)peek=Math.max(0,peek-dt);
     if(introT>0){introT-=dt;const f=Math.max(0,Math.min(1,(1.8-introT)/1.4));elfGap=62+(140-missed*38-62)*f*f}
     else{const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
@@ -492,7 +492,7 @@ function update(rdt){
     if(missed>=2.2){elfWarn+=dt}else elfWarn=0;
     if(level===1&&meters>=400){level=2;missed=-2.5;bonus+=100;log.push('🦌');flash=.6;sfx.title();shake=8;
       announce('⭐ LEVEL 2 ⭐ +100');announce('🦌 DIE RENTIERE KOMMEN!');say('elf','handover',true);talkT=3;
-      for(let k=0;k<3;k++)burst(camX+PX-dispGap-k*30,groundAt(camX+PX-dispGap-k*30)-30,[255,255,255],14,200);elfGap=62;introT=3.4;peekT=8;updElf();track('level2',{spiel:'muffel'})}
+      for(let k=0;k<3;k++)burst(camX+PX-dispGap-k*30,groundAt(camX+PX-dispGap-k*30)-30,[255,255,255],14,200);elfGap=62;introT=3.4;peekT=6.5;updElf();track('level2',{spiel:'muffel'})}
     if(missed>=3&&elfGap<=(level===2?40:26)){const c=level===2?'santa':'elf';cause=c;die(c);return}
     /* Schneebälle */
     nextBallT-=dt;
