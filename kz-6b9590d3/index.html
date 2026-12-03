@@ -135,6 +135,12 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
   <div class="card">
     <div class="row sp"><h2 style="margin:0">⌚ Apple Watch</h2><span class="mute small" id="wSync">noch keine Daten</span></div>
     <div class="stat" style="margin-top:10px"><div><b id="wSteps">–</b><span>Schritte</span></div><div><b id="wKcal">–</b><span>aktive kcal</span></div><div><b id="wKm">–</b><span>ca. km</span></div></div>
+    <button id="awEdit" style="width:100%;margin-top:12px">✏️ Manuell eintragen</button>
+    <div id="awForm" style="display:none;margin-top:4px">
+      <div class="grid2"><div><label for="awSteps">Schritte</label><input id="awSteps" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 8000"></div><div><label for="awKcal">aktive kcal</label><input id="awKcal" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 350"></div></div>
+      <p class="mute small" style="margin:8px 0 0">Gilt für den angezeigten Tag. Der Watch-Kurzbefehl überschreibt die Werte beim nächsten Abgleich.</p>
+      <div class="row" style="margin-top:10px"><button id="awCancel" style="flex:1">Abbrechen</button><button class="pri" id="awSave" style="flex:1">Speichern</button></div>
+    </div>
   </div>
   <div class="card"><div class="row sp"><h2 style="margin:0">Mahlzeiten</h2><span class="mute small" id="mCount"></span></div><div id="meals"></div></div>
   <div class="card"><h2>Letzte 7 Tage</h2><svg class="chart" id="weekChart" viewBox="0 0 340 150" role="img" aria-label="Kalorien der letzten 7 Tage"></svg></div>
@@ -329,8 +335,16 @@ function renderWeek(){const svg=$('weekChart');svg.replaceChildren();const g=goa
   const vals=days.map(d=>(S.meals||[]).filter(m=>m.day===d).reduce((a,m)=>a+m.kcal,0));const mx=Math.max(g*1.3,...vals,100);
   const y=v=>125-v/mx*110;svg.append(s('line',{x1:20,x2:330,y1:y(g),y2:y(g),stroke:'#2fb47c','stroke-dasharray':'4 4','stroke-width':1.2}),s('text',{x:22,y:y(g)-4},'Ziel '+fmt(g)));
   days.forEach((d,i)=>{const x=30+i*44,v=vals[i];svg.append(s('rect',{x,y:y(v),width:28,height:Math.max(0,125-y(v)),rx:6,fill:v>g?'#f2958f':'#ffb59f',opacity:d===cur?1:.8}),s('text',{x:x+14,y:142,'text-anchor':'middle'},new Date(d+'T12:00').toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')));if(v)svg.append(s('text',{x:x+14,y:y(v)-4,'text-anchor':'middle'},fmt(v)))})}
-$('dPrev').onclick=()=>{cur=addDays(cur,-1);renderHeute();if(loadedFrom&&cur<loadedFrom)loadDay(cur)};
-$('dNext').onclick=()=>{if(cur<today()){cur=addDays(cur,1);renderHeute()}};
+function awClose(){$('awForm').style.display='none';$('awEdit').style.display=''}
+$('awEdit').onclick=()=>{const a=(S.activity||[]).find(x=>x.day===cur);$('awSteps').value=a?a.steps:'';$('awKcal').value=a?a.active_kcal:'';$('awForm').style.display='';$('awEdit').style.display='none';$('awSteps').focus()};
+$('awCancel').onclick=awClose;
+$('awSave').onclick=async()=>{const rd=id=>{const v=String($(id).value).trim().replace(',','.');return v===''?0:Math.round(+v)};const st=rd('awSteps'),kc=rd('awKcal');
+  if(!Number.isFinite(st)||!Number.isFinite(kc)||st<0||st>300000||kc<0||kc>20000){toast('Bitte gültige Werte eingeben');return}
+  const b=$('awSave');b.disabled=true;const day=cur;
+  try{const j=await api('watch',{day,steps:st,active_kcal:kc});S.activity=(S.activity||[]).filter(a=>a.day!==day).concat([{day,steps:j.steps,active_kcal:j.active_kcal,updated_at:new Date().toISOString()}]);store.set('cache',S);awClose();renderHeute();toast('Bewegung gespeichert')}
+  catch(e){if(e.message!=='401')toast('Nicht gespeichert: '+e.message)}finally{b.disabled=false}};
+$('dPrev').onclick=()=>{awClose();cur=addDays(cur,-1);renderHeute();if(loadedFrom&&cur<loadedFrom)loadDay(cur)};
+$('dNext').onclick=()=>{if(cur<today()){awClose();cur=addDays(cur,1);renderHeute()}};
 
 /* --- Hinzufügen --- */
 let slot='snack',tab='foto',draft=null,factor=100,photo=null;
