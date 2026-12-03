@@ -186,7 +186,7 @@ function env(g,t,a,d,v){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToV
 function osc(c,type,f,t,a,d,v,out,cut,det=0,vib=0){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;o.detune.value=det;lp.type='lowpass';lp.frequency.value=cut;
   if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=vib;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+a+d+.1)}
   env(g,t,a,d,v);o.connect(lp);lp.connect(g);for(const x of out)g.connect(x);o.start(t);o.stop(t+a+d+.1)}
-const LOOP_LEN=16*4*60/100; // 16 Takte bei 100 BPM (Weihnachts-Musik „Winterzauber“, selbst komponiert und erzeugt)
+const LOOP_LEN=16*4*60/80; // 16 Takte bei 80 BPM (Weihnachts-Musik „Winterzauber“, selbst komponiert und erzeugt)
 let ac=null,dry,wet,master,musicBuf=null,loading=null,src=null,playing=false,loopA=0;
 function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=()=>setUI();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3;comp.connect(ac.destination);
