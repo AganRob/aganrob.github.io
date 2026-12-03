@@ -256,13 +256,14 @@ let roofs=[],obs=[],items=[],parts=[],floaters=[],flakes=[];
 let pl,active={},shake=0,flash=0,redFlash=0,dieT=0,slow=1,nextSkillAt=0,shieldInv=0,cause='fall',kugelTold=false,lastSpeedAnn=0,uiT=0,lastShown=-1;
 let chase=[],chaseK=-1,chaseTop=false,ticket=null;
 const SAY={
- muffel:['Bah! Schon wieder Weihnachten?!','Wer hat Lichterketten erfunden?! 😤','Ich hasse Jingle Bells. Alle 47 Versionen.','Plätzchen ja. Weihnachten NEIN.','Frohes Fest? Ich will nur schlafen!','Noch ein Schneemann und ich schrei!','Ho ho ho… NO NO NO!','Mein Wunschzettel: RUHE. Und Kekse.','Warum glitzert hier ALLES?!','Weihnachtsstimmung? Nicht mit mir!','Lametta gehört verboten!','Glühwein riecht nach Socken. Meine sind besser.','Ich bin nicht grummelig. Ich bin Weihnachts-allergisch!','Schon wieder dieses Gedudel…','Rentiere? Nur Ärger mit denen.'],
- elf:['Muffel! Du brauchst Weihnachtsstimmung!','Wir haben Lametta für dich! ✨','Nur EINE Umarmung!','Sing mit uns! 🎶','Du kriegst eine Zipfelmütze!','Lächeln, Muffel! LÄCHELN!','Wir finden dich überall! 🎄','Komm zurück, es gibt Plätzchen!','Ho ho ho! Gleich haben wir dich!','Wir wollen nur Weihnachtslieder singen!'],
+ muffel:['Bah! Schon wieder Weihnachten?!','Wer hat Lichterketten erfunden?! 😤','Ich hasse Jingle Bells. Alle 47 Versionen.','Plätzchen ja. Weihnachten NEIN.','Frohes Fest? Ich will nur schlafen!','Noch ein Schneemann und ich schrei!','Ho ho ho… NO NO NO!','Mein Wunschzettel: RUHE. Und Kekse.','Warum glitzert hier ALLES?!','Weihnachtsstimmung? Nicht mit mir!','Lametta gehört verboten!','Glühwein riecht nach Socken. Meine sind besser.','Ich bin nicht grummelig. Ich bin Weihnachts-allergisch!','Schon wieder dieses Gedudel…','Rentiere? Nur Ärger mit denen.','Lasst mich in Ruhe, ihr Zipfelmützen!','Ich sing nicht mit! NIEMALS!','Kein Lametta! Kein Glitzer! Kein Fest!','Ich will nur meinen Winterschlaf!','Diese Elfen sind schlimmer als Wecker!'],
+ elf:['Muffel! Du brauchst Weihnachtsstimmung!','Wir haben Lametta für dich! ✨','Nur EINE Umarmung!','Sing mit uns! 🎶','Du kriegst eine Zipfelmütze!','Lächeln, Muffel! LÄCHELN!','Wir finden dich überall! 🎄','Komm zurück, es gibt Plätzchen!','Ho ho ho! Gleich haben wir dich!','Wir wollen nur Weihnachtslieder singen!',
+  'Muffel, wir haben dir einen Pulli gestrickt! 🧶','Der Weihnachtsmann will dich sehen!','Nur noch 24 Strophen Jingle Bells!','Wir haben Zimtsterne! Ganz viele!','Bleib stehen, wir schmücken dich!','Du bist unser Lieblings-Grummel!','Komm, wir backen Lebkuchen!','Halt! Du hast dein Geschenk vergessen!','Wer rennt, kriegt Extra-Lametta!','Wir haben Rentier-Kekse dabei! 🦌','Gleich gibt es Gruppen-Kuscheln!','Muffel, du kriegst eine Glöckchen-Mütze!','Weihnachten ist NICHT optional!','Schneller, Elfen! Er entkommt!','Wir haben die Lichterkette schon dabei!','Ein Selfie mit dem Weihnachtsmann, bitte!'],
  sock:['Meine Socken – meine Geheimwaffe!','Riecht nach Sieg! 🧦','Seit Oktober nicht gewaschen. Perfekt.','Nehmt das, ihr Elfen!'],
- elfSock:['IGITT! Diese Socken! 🤢','Bäh, das stinkt!','Mir wird schlecht!','Wer wäscht denn hier nie?!'],
+ elfSock:['IGITT! Diese Socken! 🤢','Bäh, das stinkt!','Mir wird schlecht!','Wer wäscht denn hier nie?!','Meine Nase! MEINE NASE!','Das ist schlimmer als Rentier-Pups!','Rückzug! Socken-Alarm!','Ich brauche frische Tannenluft!','Das verstößt gegen die Weihnachts-Regeln!'],
  stomp:['Tschüss, Schneemann!','Platt wie ein Lebkuchen!','Der grinste mir zu fröhlich.'],
  kaffee:['KAFFEE! Endlich wach!','Turbo-Muffel aktiviert!'],
- close:['Hab dich gleich, Muffel!','Fast! Gleich gibt es Weihnachtsküsschen!','Sing mit uns, Muffel!']
+ close:['Hab dich gleich, Muffel!','Fast! Gleich gibt es Weihnachtsküsschen!','Sing mit uns, Muffel!','Gleich bist du geschmückt!','Die Zipfelmütze ist schon bereit!','Nur noch ein Sprung, dann haben wir dich!','Ho ho ho – ganz nah!','Lauf nur, wir haben Ausdauer!']
 };
 let bubbles=[],talkT=3,talkWho=0;
 function say(who,list,force){if(state!=='play')return;const now=bubbles.find(b=>b.who===who);if(now&&!force&&now.life>.6)return;bubbles=bubbles.filter(b=>b.who!==who);const arr=SAY[list];bubbles.push({who,txt:arr[(Math.random()*arr.length)|0],life:2.8,age:0})}
@@ -474,7 +475,7 @@ function update(rdt){
     if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*2.2)}missed=Math.max(-2.5,Math.min(3.2,missed));
     if(missed<3)pl.caught=0;if(missed>=3&&!pl.caught){pl.caught=1;announce('🧝 DIE ELFEN HABEN DICH GLEICH!');say('elf','close',true)}
     {const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?.6:3))}
-    talkT-=dt;if(talkT<=0){talkT=3.5+Math.random()*3;const elfVis=elfGap<170;talkWho=elfVis?1-talkWho:0;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
+    talkT-=dt;if(talkT<=0){talkT=3.5+Math.random()*3;talkWho=1-talkWho;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
     for(const b of bubbles){b.life-=dt;b.age+=dt}bubbles=bubbles.filter(b=>b.life>0);
     if(camX>200&&!elfTold){elfTold=true;announce('🧦 Sammle Stinkesocken – sonst holen dich die Elfen!')}
     if(missed>=2.2){elfWarn+=dt}else elfWarn=0;
@@ -658,7 +659,7 @@ function draw(){
   for(const b of balls){ctx.save();ctx.translate(b.x,b.y-10);ctx.rotate(b.rot||0);ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.fillStyle='#cfd8ea';ctx.beginPath();ctx.arc(3,3,5,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='rgba(255,255,255,.4)';for(let i=1;i<4;i++){ctx.beginPath();ctx.arc(b.x-i*12,b.y-10+Math.sin(i+t*20)*2,4-i,0,7);ctx.fill()}}
   drawMuffel(px,pl.y);
-  for(const b of bubbles){let ax,ay;if(b.who==='muffel'){ax=px+6;ay=pl.y-72}else{const ex=px-elfGap;if(ex<camX+L-20)continue;ax=ex;ay=groundAt(ex)-70}drawBubble(ax,ay,b)}
+  for(const b of bubbles){let ax,ay;if(b.who==='muffel'){ax=px+6;ay=pl.y-72}else{const ex=px-elfGap;if(ex<camX+L+14){ax=camX+L+22;ay=groundAt(camX+L+22)+95;if(!b.off){b.off=1;b.txt='🧝 '+b.txt}}else{ax=ex;ay=groundAt(ex)-70}}drawBubble(ax,ay,b)}
   if(active.schild>0||shieldInv>0){ctx.strokeStyle='rgba(76,201,240,'+(.45+Math.sin(t*8)*.2)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,pl.y-26,34,0,7);ctx.stroke()}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
   ctx.textAlign='center';ctx.textBaseline='middle';
