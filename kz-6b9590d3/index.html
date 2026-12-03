@@ -276,7 +276,7 @@ async function api(action,body={}){const r=await fetch(API,{method:'POST',header
   if(r.status===401){lock('Schlüssel stimmt nicht.');throw new Error('401')}
   const j=await r.json().catch(()=>({error:'Antwort unlesbar'}));if(j.error)throw new Error(j.error);return j}
 function lock(msg){$('lock').classList.add('on');$('lockMsg').textContent=msg||''}
-$('lockGo').onclick=async()=>{const v=$('lockKey').value.trim().replace(/^.*k=/,'');if(v.length<20){$('lockMsg').textContent='Der Schlüssel ist zu kurz.';return}KEY=v;try{await api('state',{from:today(),to:today()});store.set('key',KEY);$('lock').classList.remove('on');load()}catch(e){if(e.message!=='401')$('lockMsg').textContent='Keine Verbindung: '+e.message}};
+$('lockGo').onclick=async()=>{const raw=$('lockKey').value,mk=raw.match(/k=([A-Za-z0-9_-]{20,})/),v=mk?mk[1]:raw.replace(/[^A-Za-z0-9_-]/g,'');if(v.length<20){$('lockMsg').textContent='Der Schlüssel ist zu kurz.';return}KEY=v;try{await api('state',{from:today(),to:today()});store.set('key',KEY);$('lock').classList.remove('on');load()}catch(e){if(e.message!=='401')$('lockMsg').textContent='Keine Verbindung: '+e.message}};
 
 /* --- Zustand --- */
 let S={meals:[],weights:[],fasts:[],activity:[],profile:{}},cur=today(),loadedFrom=null;
