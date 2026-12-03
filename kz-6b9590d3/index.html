@@ -266,7 +266,7 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
 (()=>{
 const API='https://qthgotbpgbnwguctziki.supabase.co/functions/v1/kz';
 const $=id=>document.getElementById(id);
-const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const k in attrs){if(k==='on')for(const ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k])}for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(String(c)));return e};
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const k in attrs){if(k==='on')for(const ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else if(k==='text')e.textContent=attrs[k];else if(attrs[k]!=null&&attrs[k]!==false)e.setAttribute(k,attrs[k])}for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(String(c)));return e};
 const SV='http://www.w3.org/2000/svg';const s=(tag,attrs={},text)=>{const e=document.createElementNS(SV,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
 const store={get(k,d){try{const v=localStorage.getItem('kz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kz_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('kz_'+k)}catch(e){}}};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -388,7 +388,6 @@ const PLANS=[[14,'14:10'],[16,'16:8'],[18,'18:6'],[20,'20:4'],[23,'23:1']];
 let fPlan=store.get('fplan',16);
 function openFast(){return (S.fasts||[]).find(f=>!f.ended_at)}
 function renderFast(){const o=openFast();$('fPlans').replaceChildren(...PLANS.map(([g,l])=>h('button',{'aria-pressed':String((o?+o.goal_hours:fPlan)===g),text:l,disabled:o?'':null,on:{click:()=>{fPlan=g;store.set('fplan',g);renderFast()}}})));
-  if(o&&o){for(const b of $('fPlans').children)b.disabled=true}
   $('fBtn').textContent=o?'Fasten beenden':'Fasten starten';$('fBtn').className=o?'danger':'pri';tickFast();renderFastChart()}
 function tickFast(){const o=openFast();const arc=$('fArc');
   if(!o){$('fState').textContent='Kein Fasten aktiv';$('fTime').textContent='00:00:00';$('fGoalTxt').textContent='Ziel: '+fPlan+' Stunden';arc.style.strokeDashoffset=628.3;$('fInfo').textContent='Wähle deinen Plan und starte nach der letzten Mahlzeit.';return}
