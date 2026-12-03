@@ -266,7 +266,7 @@ const SAY={
 };
 let bubbles=[],talkT=3,talkWho=0;
 function say(who,list,force){if(state!=='play')return;const now=bubbles.find(b=>b.who===who);if(now&&!force&&now.life>.6)return;bubbles=bubbles.filter(b=>b.who!==who);const arr=SAY[list];bubbles.push({who,txt:arr[(Math.random()*arr.length)|0],life:2.8,age:0})}
-let missed=0,sockSp=650,lastSockX=0,socks=0,elfGap=165,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
+let missed=-1,sockSp=650,lastSockX=0,socks=0,elfGap=200,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
 function hsh(n){n=Math.imul(n^0x5bd1e995,0x9E3779B1);n^=n>>>15;n=Math.imul(n,0x85ebca6b);n^=n>>>13;return((n>>>0)%10000)/10000}
 const R_=()=>demo?Math.random():rnd();
 function speedAt(m){return Math.min(610,270+m*.5)}
@@ -328,7 +328,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  bubbles=[];talkT=2.5;talkWho=0;missed=0;sockSp=650;lastSockX=0;socks=0;elfGap=165;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];talkT=2.5;talkWho=0;missed=-1;sockSp=650;lastSockX=0;socks=0;elfGap=200;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -353,7 +353,7 @@ function nextAnn(){const txt=annQ.shift();if(!txt){annBusy=false;return}annBusy=
 function popScore(){const e=$('score');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 function showScore(){if(score===lastShown)return;lastShown=score;$('score').textContent=score;
   const b=$('sbest');if(score>best&&best>0){b.textContent='Neuer Rekord!';b.className='beat'}else{b.textContent='Rekord '+Math.max(best,score);b.className=''}chaseUpdate()}
-function updElf(){const e=$('elfbar');if(state!=='play'){e.style.display='none';return}e.style.display='flex';const f=Math.max(0,Math.min(1,(elfGap-26)/(140-26)));$('emark').style.left=(100-f*100)+'%';const k=Math.min(3,Math.floor(missed));$('elab').textContent='🧦'.repeat(3-k)+'❌'.repeat(k);e.classList.toggle('hot',missed>=2)}
+function updElf(){const e=$('elfbar');if(state!=='play'){e.style.display='none';return}e.style.display='flex';const f=Math.max(0,Math.min(1,(elfGap-26)/(140-26)));$('emark').style.left=(100-f*100)+'%';const k=Math.max(0,Math.min(3,Math.floor(missed)));$('elab').textContent='🧦'.repeat(3-k)+'❌'.repeat(k);e.classList.toggle('hot',missed>=2)}
 function updMeter(){updElf();
   const ks=Object.keys(active).filter(k=>active[k]>0);
   $('meter').style.display=ks.length&&state==='play'?'':'none';
@@ -369,7 +369,7 @@ function jump(){
   else pl.buf=.13;
 }
 function skill(k){
-  active[k]=SK[k].d;skillsN++;log.push(SK[k].e);announce(SK[k].e+' '+SK[k].n);sfx.skill();flash=.5;buzz(30);if(missed<3)missed=Math.max(0,missed-1);
+  active[k]=SK[k].d;skillsN++;log.push(SK[k].e);announce(SK[k].e+' '+SK[k].n);sfx.skill();flash=.5;buzz(30);if(missed<3)missed=Math.max(-1,missed-1);
   if(k==='kaffee'){whoosh();say('muffel','kaffee',true)}
   track('skill',{spiel:'muffel',skill:k});updMeter();
 }
@@ -457,14 +457,14 @@ function update(rdt){
       if(d2<30*30){it.got=1;if(!demo){cookies++;chain++;chainT=1.3;const mul=Math.min(4,1+Math.floor(chain/8));bonus+=5*mul;
         if(chain%8===0&&mul>1){floater(cx,cy-46,'KEKS-KETTE x'+mul+'!','#ffc43d',true);sfx.bigbell()}
         if(cookies%10===0)log.push('🍪');sfx.cookie(chain);burst(it.x,it.y,[217,163,91],6,90)}}
-    }else if(it.k==='socke'){if(d2<36*36&&!demo){it.got=1;socks++;const wasM=missed;if(missed<3)missed=Math.max(0,missed-1);if(wasM>.8||Math.random()<.4){if(wasM>.8)say('elf','elfSock',true);else say('muffel','sock')}bonus+=2;if(socks%5===0)log.push('🧦');floater(it.x,it.y-24,['IGITT! 🧦','STINKT! 🧦','PFUI! 🧦'][socks%3],'#9dff7a',true);sfx.sock();burst(it.x,it.y,[157,255,122],16,200)}}
-    else if(it.k==='glocke'){if(d2<34*34&&!demo){it.got=1;bonus+=50;if(missed<3)missed=Math.max(0,missed-1);log.push('🔔');floater(it.x,it.y-20,'GOLDGLOCKE +50','#ffd23f',true);sfx.bigbell();burst(it.x,it.y,[255,210,63],30,300);flash=.4;popScore()}}
+    }else if(it.k==='socke'){if(d2<36*36&&!demo){it.got=1;socks++;const wasM=missed;if(missed<3)missed=Math.max(-1,missed-1);if(wasM>.8||Math.random()<.4){if(wasM>.8)say('elf','elfSock',true);else say('muffel','sock')}bonus+=2;if(socks%5===0)log.push('🧦');floater(it.x,it.y-24,['IGITT! 🧦','STINKT! 🧦','PFUI! 🧦'][socks%3],'#9dff7a',true);sfx.sock();burst(it.x,it.y,[157,255,122],16,200)}}
+    else if(it.k==='glocke'){if(d2<34*34&&!demo){it.got=1;bonus+=50;if(missed<3)missed=Math.max(-1,missed-1);log.push('🔔');floater(it.x,it.y-20,'GOLDGLOCKE +50','#ffd23f',true);sfx.bigbell();burst(it.x,it.y,[255,210,63],30,300);flash=.4;popScore()}}
     else if(d2<38*38&&!demo){it.got=1;skill(it.s);burst(it.x,it.y,[255,196,61],26,260)}
   }
   if(!demo&&state==='play'){
     chainT-=dt;if(chainT<=0)chain=0;
     /* Elfen holen auf */
-    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*1.15);missed=Math.max(0,Math.min(3,missed))}
+    if(camX>850&&missed<3){missed+=active.kaffee>0?-dt*.6:dx/(Math.max(350,sockSp)*1.5);missed=Math.max(-1,Math.min(3,missed))}
     if(missed>=3&&!pl.caught){pl.caught=1;announce('🧝 DIE ELFEN HABEN DICH GLEICH!');say('elf','close',true)}
     {const tgt=missed>=3?0:140-missed*38;elfGap+=(tgt-elfGap)*Math.min(1,dt*(missed>=3?2.5:3))}
     talkT-=dt;if(talkT<=0){talkT=3.5+Math.random()*3;const elfVis=elfGap<170;talkWho=elfVis?1-talkWho:0;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
