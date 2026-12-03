@@ -255,7 +255,18 @@ let state='menu',mode='endless',demo=true,rnd,t=0,camX=0,v=270,scoreF=0,bonus=0,
 let roofs=[],obs=[],items=[],parts=[],floaters=[],flakes=[];
 let pl,active={},shake=0,flash=0,redFlash=0,dieT=0,slow=1,nextSkillAt=0,shieldInv=0,cause='fall',kugelTold=false,lastSpeedAnn=0,uiT=0,lastShown=-1;
 let chase=[],chaseK=-1,chaseTop=false,ticket=null;
-let socks=0,elfGap=560,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
+const SAY={
+ muffel:['Bah! Schon wieder Weihnachten?!','Wer hat Lichterketten erfunden?! 😤','Ich hasse Jingle Bells. Alle 47 Versionen.','Plätzchen ja. Weihnachten NEIN.','Frohes Fest? Ich will nur schlafen!','Noch ein Schneemann und ich schrei!','Ho ho ho… NO NO NO!','Mein Wunschzettel: RUHE. Und Kekse.','Warum glitzert hier ALLES?!','Weihnachtsstimmung? Nicht mit mir!','Lametta gehört verboten!','Glühwein riecht nach Socken. Meine sind besser.','Ich bin nicht grummelig. Ich bin Weihnachts-allergisch!','Schon wieder dieses Gedudel…','Rentiere? Nur Ärger mit denen.'],
+ elf:['Muffel! Du brauchst Weihnachtsstimmung!','Wir haben Lametta für dich! ✨','Nur EINE Umarmung!','Sing mit uns! 🎶','Du kriegst eine Zipfelmütze!','Lächeln, Muffel! LÄCHELN!','Wir finden dich überall! 🎄','Komm zurück, es gibt Plätzchen!','Ho ho ho! Gleich haben wir dich!','Wir wollen nur Weihnachtslieder singen!'],
+ sock:['Meine Socken – meine Geheimwaffe!','Riecht nach Sieg! 🧦','Seit Oktober nicht gewaschen. Perfekt.','Nehmt das, ihr Elfen!'],
+ elfSock:['IGITT! Diese Socken! 🤢','Bäh, das stinkt!','Mir wird schlecht!','Wer wäscht denn hier nie?!'],
+ stomp:['Tschüss, Schneemann!','Platt wie ein Lebkuchen!','Der grinste mir zu fröhlich.'],
+ kaffee:['KAFFEE! Endlich wach!','Turbo-Muffel aktiviert!'],
+ close:['Hab dich gleich, Muffel!','Fast! Gleich gibt es Weihnachtsküsschen!','Sing mit uns, Muffel!']
+};
+let bubbles=[],talkT=3,talkWho=0;
+function say(who,list,force){if(state!=='play')return;const now=bubbles.find(b=>b.who===who);if(now&&!force&&now.life>.6)return;bubbles=bubbles.filter(b=>b.who!==who);const arr=SAY[list];bubbles.push({who,txt:arr[(Math.random()*arr.length)|0],life:2.8,age:0})}
+let socks=0,elfGap=165,balls=[],chain=0,chainT=0,nextBallT=9,santaT=6,elfTold=false,ballTold=false,federTold=false,schlittenTold=false,elfWarn=0;
 function hsh(n){n=Math.imul(n^0x5bd1e995,0x9E3779B1);n^=n>>>15;n=Math.imul(n,0x85ebca6b);n^=n>>>13;return((n>>>0)%10000)/10000}
 const R_=()=>demo?Math.random():rnd();
 function speedAt(m){return Math.min(610,270+m*.5)}
@@ -317,7 +328,7 @@ function reset(seed,isDemo){
   active={};shake=0;flash=0;redFlash=0;slow=1;shieldInv=0;cause='fall';kugelTold=false;lastSpeedAnn=0;lastShown=-1;
   nextSkillAt=1800+(demo?0:R_()*1500);
   pl={y:520,vy:0,ground:true,jumps:0,coy:0,buf:0,run:0,rot:0,sq:0};
-  socks=0;elfGap=560;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
+  bubbles=[];talkT=2.5;talkWho=0;socks=0;elfGap=165;balls=[];chain=0;chainT=0;nextBallT=11;santaT=5;elfWarn=0;elfTold=false;ballTold=false;federTold=false;schlittenTold=false;
   v=speedAt(0);fillWorld();
 }
 
@@ -359,7 +370,7 @@ function jump(){
 }
 function skill(k){
   active[k]=SK[k].d;skillsN++;log.push(SK[k].e);announce(SK[k].e+' '+SK[k].n);sfx.skill();flash=.5;buzz(30);elfGap=Math.min(600,elfGap+120);
-  if(k==='kaffee')whoosh();
+  if(k==='kaffee'){whoosh();say('muffel','kaffee',true)}
   track('skill',{spiel:'muffel',skill:k});updMeter();
 }
 function smash(o,txt){o.dead=1;const cx=o.x+o.w/2,cy=(o.k==='kugel'?o.cy:o.y-o.h/2);burst(cx,cy,o.k==='kugel'?hexRgb(o.c):o.k==='kamin'?[150,60,40]:[255,255,255],22,260);sfx.smash();shake=Math.max(shake,7);bonus+=5;floater(cx,cy-20,txt||'BAM! +5','#ffc43d');popScore()}
@@ -406,7 +417,7 @@ function update(rdt){
   const wasG=pl.ground;
   if(top!==null&&pl.vy>=0&&pl.y>=top){
     if(on&&on.k==='feder'){pl.y=top;pl.vy=-1500;pl.jumps=1;pl.ground=false;on.boing=1;sfx.boing();floater(wx,top-60,'HUIII!','#ff7ae0',true);burst(wx,top,[255,122,224],14,200);pl.sq=-.4}
-    else if(on&&on.stomp){pl.y=top;on.dead=1;pl.vy=-JUMP*.8;pl.jumps=1;pl.ground=false;stomps++;bonus+=10;elfGap=Math.min(600,elfGap+30);if(stomps<=6)log.push('⛄');burst(on.x+on.w/2,on.y-30,[255,255,255],26,280);sfx.stomp();floater(on.x+on.w/2,on.y-70,'PLATT! +10','#4cc9f0',true);shake=6;popScore()}
+    else if(on&&on.stomp){pl.y=top;on.dead=1;pl.vy=-JUMP*.8;pl.jumps=1;pl.ground=false;stomps++;bonus+=10;if(Math.random()<.5)say('muffel','stomp');elfGap=Math.min(600,elfGap+30);if(stomps<=6)log.push('⛄');burst(on.x+on.w/2,on.y-30,[255,255,255],26,280);sfx.stomp();floater(on.x+on.w/2,on.y-70,'PLATT! +10','#4cc9f0',true);shake=6;popScore()}
     else{pl.y=top;pl.vy=0;pl.ground=true;pl.jumps=0;pl.coy=.09;
       if(on&&on.k==='schlitten'&&!wasG&&!demo){floater(wx,top-50,'MITFAHREN!','#ffc43d');bonus+=5}
       if(!wasG){pl.sq=.3;if(!demo){burst(wx,top,[255,255,255],8,110);sfx.land()}}
@@ -445,16 +456,18 @@ function update(rdt){
       if(d2<30*30){it.got=1;if(!demo){cookies++;chain++;chainT=1.3;const mul=Math.min(4,1+Math.floor(chain/8));bonus+=5*mul;
         if(chain%8===0&&mul>1){floater(cx,cy-46,'KEKS-KETTE x'+mul+'!','#ffc43d',true);sfx.bigbell()}
         if(cookies%10===0)log.push('🍪');sfx.cookie(chain);burst(it.x,it.y,[217,163,91],6,90)}}
-    }else if(it.k==='socke'){if(d2<36*36&&!demo){it.got=1;socks++;elfGap=Math.min(600,elfGap+110);bonus+=2;if(socks%5===0)log.push('🧦');floater(it.x,it.y-24,['IGITT! 🧦','STINKT! 🧦','PFUI! 🧦'][socks%3],'#9dff7a',true);sfx.sock();burst(it.x,it.y,[157,255,122],16,200)}}
+    }else if(it.k==='socke'){if(d2<36*36&&!demo){it.got=1;socks++;elfGap=Math.min(600,elfGap+110);if(Math.random()<.45){if(elfGap<200)say('elf','elfSock',true);else say('muffel','sock')}bonus+=2;if(socks%5===0)log.push('🧦');floater(it.x,it.y-24,['IGITT! 🧦','STINKT! 🧦','PFUI! 🧦'][socks%3],'#9dff7a',true);sfx.sock();burst(it.x,it.y,[157,255,122],16,200)}}
     else if(it.k==='glocke'){if(d2<34*34&&!demo){it.got=1;bonus+=50;elfGap=Math.min(600,elfGap+80);log.push('🔔');floater(it.x,it.y-20,'GOLDGLOCKE +50','#ffd23f',true);sfx.bigbell();burst(it.x,it.y,[255,210,63],30,300);flash=.4;popScore()}}
     else if(d2<38*38&&!demo){it.got=1;skill(it.s);burst(it.x,it.y,[255,196,61],26,260)}
   }
   if(!demo&&state==='play'){
     chainT-=dt;if(chainT<=0)chain=0;
     /* Elfen holen auf */
-    if(camX>400*1){const pace=(14+Math.min(16,meters/40))*(active.kaffee>0?-5:1);elfGap-=pace*dt}
+    if(camX>150){const pace=(16+Math.min(16,meters/40))*(active.kaffee>0?-5:1);elfGap-=pace*dt}
     elfGap=Math.min(600,elfGap);
-    if(elfGap<300&&!elfTold){elfTold=true;announce('🧝 DIE ELFEN KOMMEN! Sammle 🧦 Stinkesocken!')}
+    talkT-=dt;if(talkT<=0){talkT=3.5+Math.random()*3;const elfVis=elfGap<170;talkWho=elfVis?1-talkWho:0;if(talkWho===1)say('elf',elfGap<70?'close':'elf');else say('muffel','muffel')}
+    for(const b of bubbles){b.life-=dt;b.age+=dt}bubbles=bubbles.filter(b=>b.life>0);
+    if(elfGap<240&&!elfTold){elfTold=true;announce('🧝 DIE ELFEN KOMMEN! Sammle 🧦 Stinkesocken!')}
     if(elfGap<50){elfWarn+=dt}else elfWarn=0;
     if(elfGap<=26){cause='elf';die('elf');return}
     /* Schneebälle */
@@ -491,14 +504,14 @@ function skyline(par,base,wid,minH,maxH,col,win,seed){
     ctx.fillStyle=col;ctx.fillRect(x,y,w,B-y+5);
     if(hsh(i*7+seed)<.5){ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+w/2,y-w*.45);ctx.lineTo(x+w+3,y);ctx.fill();ctx.fillStyle='rgba(235,240,255,.55)';ctx.beginPath();ctx.moveTo(x+w*.2,y-w*.09);ctx.lineTo(x+w/2,y-w*.45);ctx.lineTo(x+w*.8,y-w*.09);ctx.fill()}
     else{ctx.fillStyle='rgba(235,240,255,.55)';ctx.fillRect(x,y-3,w,4)}
-    if(win){let ry=0;for(let yy=y+14;yy<base-8;yy+=24,ry++){let cx=0;for(let xx=x+6;xx<x+w-11;xx+=18,cx++)if(hsh(i*131+ry*17+cx*5+seed)<.45){ctx.fillStyle='rgba(255,200,80,.28)';ctx.fillRect(xx-4,yy-4,17,20);ctx.fillStyle=win;ctx.fillRect(xx,yy,9,12);ctx.fillStyle='rgba(255,250,220,.55)';ctx.fillRect(xx+1,yy+1,3,5)}}}
+    if(win){let ry=0;for(let yy=y+14;yy<base-8;yy+=24,ry++){let cx=0;for(let xx=x+6;xx<x+w-11;xx+=18,cx++)if(hsh(i*131+ry*17+cx*5+seed)<.45){ctx.fillStyle='rgba(255,200,80,.16)';ctx.fillRect(xx-4,yy-4,17,20);ctx.fillStyle=win;ctx.fillRect(xx,yy,9,12);ctx.fillStyle='rgba(255,250,220,.3)';ctx.fillRect(xx+1,yy+1,3,5)}}}
   }
 }
 function drawRoof(r){
   const x=r.x,y=r.y,w=r.w;
   ctx.fillStyle=r.c[0];ctx.fillRect(x,y,w,B-y+10);
   ctx.fillStyle=r.c[1];for(let yy=y+22;yy<B;yy+=26)ctx.fillRect(x,yy,w,2);
-  for(let yy=y+42;yy<B-10;yy+=58)for(let xx=x+22;xx<x+w-40;xx+=62){const lit=hsh((xx|0)*7+(yy|0))<.6;if(lit){ctx.fillStyle='rgba(255,190,70,.28)';ctx.fillRect(xx-7,yy-7,36,42)}ctx.fillStyle=lit?'#ffd666':'#141a33';ctx.fillRect(xx,yy,22,28);if(lit){ctx.fillStyle='#fff0b8';ctx.fillRect(xx+3,yy+3,6,9)}ctx.fillStyle=r.c[1];ctx.fillRect(xx+10,yy,2,28)}
+  for(let yy=y+42;yy<B-10;yy+=58)for(let xx=x+22;xx<x+w-40;xx+=62){const lit=hsh((xx|0)*7+(yy|0))<.6;if(lit){ctx.fillStyle='rgba(255,190,70,.18)';ctx.fillRect(xx-7,yy-7,36,42)}ctx.fillStyle=lit?'#f2c95e':'#141a33';ctx.fillRect(xx,yy,22,28);if(lit){ctx.fillStyle='rgba(255,240,184,.6)';ctx.fillRect(xx+3,yy+3,6,9)}ctx.fillStyle=r.c[1];ctx.fillRect(xx+10,yy,2,28)}
   ctx.fillStyle='#1a1020';ctx.fillRect(x-4,y,w+8,10);
   ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.roundRect(x-6,y-8,w+12,12,6);ctx.fill();
   for(let xx=x+10;xx<x+w-6;xx+=23){const h=4+hsh(xx|0)*9;ctx.beginPath();ctx.ellipse(xx,y+3,4,h,0,0,7);ctx.fill()}
@@ -564,7 +577,19 @@ function drawElf(x,y,ph,k){
   ctx.strokeStyle='#111';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(.5,-29,3,.2,2.9);ctx.stroke();
   ctx.fillStyle='#e63946';ctx.beginPath();ctx.moveTo(-9,-36);ctx.quadraticCurveTo(0,-48,-6+Math.sin(ph*.7)*3,-58);ctx.quadraticCurveTo(4,-46,9,-36);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillRect(-10,-38,20,4);ctx.beginPath();ctx.arc(-6+Math.sin(ph*.7)*3,-58,3.2,0,7);ctx.fill();
-  if(k===0&&elfGap<55){ctx.font='bold 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(['HAB DICH!','FROHES FEST!','HO HO HO!'][((t/1.5)|0)%3],4,-68)}
+  ctx.restore()}
+function drawBubble(ax,ay,b){
+  ctx.font='bold 12px Rubik,sans-serif';const words=b.txt.split(' '),lines=[];let cur='';
+  for(const w of words){const tt=cur?cur+' '+w:w;if(ctx.measureText(tt).width>150&&cur){lines.push(cur);cur=w}else cur=tt}lines.push(cur);
+  const lw=Math.max(...lines.map(l=>ctx.measureText(l).width)),bw=lw+18,bh=lines.length*15+12;
+  const sc=Math.min(1,b.age*6)*(b.life<.25?b.life*4:1);if(sc<=0)return;
+  let bx=Math.max(camX+L+4,Math.min(camX+Rv-bw-4,ax-bw/2)),by=ay-bh-10;
+  ctx.save();ctx.globalAlpha=sc;ctx.translate(ax,ay);ctx.scale(.6+.4*sc,.6+.4*sc);ctx.translate(-ax,-ay);
+  const elf=b.who==='elf';ctx.fillStyle=elf?'#eaffef':'#fff';ctx.strokeStyle=elf?'#2e9e44':'#2b2433';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(bx,by,bw,bh,10);ctx.fill();ctx.stroke();
+  const tx=Math.max(bx+12,Math.min(bx+bw-12,ax));ctx.beginPath();ctx.moveTo(tx-6,by+bh-1);ctx.lineTo(tx,ay-1);ctx.lineTo(tx+6,by+bh-1);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(tx-6,by+bh);ctx.lineTo(tx,ay-1);ctx.lineTo(tx+6,by+bh);ctx.stroke();
+  ctx.fillStyle=elf?'#1b5e20':'#2b2433';ctx.textAlign='center';ctx.textBaseline='top';lines.forEach((l,i)=>ctx.fillText(l,bx+bw/2,by+7+i*15));
   ctx.restore()}
 function drawMuffel(x,y){
   const air=!pl.ground&&state!=='menu'||!pl.ground,ph=pl.run,sq=pl.sq;
@@ -609,8 +634,8 @@ function draw(){
   {const p=((t*.04)%1);const sxx=L+W*1.2-p*W*1.6,syy=T+150-Math.sin(p*3.14)*40;ctx.fillStyle='rgba(10,14,40,.85)';
     for(let i=0;i<4;i++){const rx=sxx-i*28;ctx.beginPath();ctx.ellipse(rx,syy+Math.sin(t*8+i)*2,10,5,0,0,7);ctx.fill();ctx.fillRect(rx-6,syy+2,2,8);ctx.fillRect(rx+5,syy+2,2,8);ctx.beginPath();ctx.moveTo(rx-9,syy-3);ctx.lineTo(rx-13,syy-12);ctx.lineTo(rx-7,syy-4);ctx.fill()}
     ctx.beginPath();ctx.moveTo(sxx+18,syy+4);ctx.lineTo(sxx+50,syy+4);ctx.lineTo(sxx+54,syy-10);ctx.lineTo(sxx+22,syy-6);ctx.fill();ctx.beginPath();ctx.arc(sxx+36,syy-12,6,0,7);ctx.fill()}
-  skyline(.12,470,48,60,190,'#121a3d','#ffc95a',1);
-  skyline(.35,560,72,50,170,'#1b2450','#ffe27a',2);
+  skyline(.12,470,48,60,190,'#121a3d','#e0ad52',1);
+  skyline(.35,560,72,50,170,'#1b2450','#f0c763',2);
   const hz=ctx.createLinearGradient(0,380,0,620);hz.addColorStop(0,'rgba(120,140,220,0)');hz.addColorStop(1,'rgba(120,140,220,.06)');ctx.fillStyle=hz;ctx.fillRect(L,380,W,B-380);
   ctx.save();ctx.translate(-camX,0);
   for(const r of roofs)if(r.x<camX+Rv+20&&r.x+r.w>camX+L-20)drawRoof(r);
@@ -624,6 +649,7 @@ function draw(){
   for(const b of balls){ctx.save();ctx.translate(b.x,b.y-10);ctx.rotate(b.rot||0);ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.fillStyle='#cfd8ea';ctx.beginPath();ctx.arc(3,3,5,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='rgba(255,255,255,.4)';for(let i=1;i<4;i++){ctx.beginPath();ctx.arc(b.x-i*12,b.y-10+Math.sin(i+t*20)*2,4-i,0,7);ctx.fill()}}
   drawMuffel(px,pl.y);
+  for(const b of bubbles){let ax,ay;if(b.who==='muffel'){ax=px+6;ay=pl.y-72}else{const ex=px-elfGap;if(ex<camX+L-20)continue;ax=ex;ay=groundAt(ex)-70}drawBubble(ax,ay,b)}
   if(active.schild>0||shieldInv>0){ctx.strokeStyle='rgba(76,201,240,'+(.45+Math.sin(t*8)*.2)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,pl.y-26,34,0,7);ctx.stroke()}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
   ctx.textAlign='center';ctx.textBaseline='middle';
