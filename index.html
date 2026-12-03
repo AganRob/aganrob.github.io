@@ -179,14 +179,14 @@ function render(){el.innerHTML=GAMES.filter(g=>cur==='Alle'||g.cat===cur).map(g=
   <div class="top3" id="top-${g.id}"></div>
   <a class="play" href="${g.url}">Jetzt spielen ▶</a></div></article>`).join('')+(cur==='Alle'?SOON:'');loadTop()}
 render();
-/* --- Hintergrundmusik: produzierter Track (music.mp3), läuft nahtlos in Schleife --- */
+/* --- Hintergrundmusik: eigener Weihnachts-Track (music.mp3), läuft nahtlos in Schleife --- */
 const mf=m=>440*2**((m-69)/12);
 function makeIR(c){const n=c.sampleRate*2.6,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
 function env(g,t,a,d,v){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
 function osc(c,type,f,t,a,d,v,out,cut,det=0,vib=0){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;o.detune.value=det;lp.type='lowpass';lp.frequency.value=cut;
   if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=vib;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+a+d+.1)}
   env(g,t,a,d,v);o.connect(lp);lp.connect(g);for(const x of out)g.connect(x);o.start(t);o.stop(t+a+d+.1)}
-const LOOP_LEN=16*4*60/110; // 16 Takte bei 110 BPM
+const LOOP_LEN=16*4*60/100; // 16 Takte bei 100 BPM (Weihnachts-Musik „Winterzauber“, selbst komponiert und erzeugt)
 let ac=null,dry,wet,master,musicBuf=null,loading=null,src=null,playing=false,loopA=0;
 function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=()=>setUI();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3;comp.connect(ac.destination);
@@ -215,8 +215,8 @@ mbtn.addEventListener('click',e=>{e.stopPropagation();if(playing&&ac&&ac.state!=
 if(pref!=='off')startMusic();
 function unlock(e){if(e.target&&e.target.closest&&e.target.closest('#mbtn'))return;if(!ac)return;if(playing&&ac.state!=='running')ac.resume().then(setUI)}
 ['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,unlock,true));
-// Kurzer Abenteuer-Klang beim Antippen von "Jetzt spielen"
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.play'))return;try{initAudio();ac.resume();const t=ac.currentTime;[62,69,74,78].forEach((m,i)=>osc(ac,'triangle',mf(m+12),t+i*.06,.005,.35,.08,[dry,wet],5000))}catch(err){}});
+// Kurzer Glöckchen-Klang beim Antippen von "Jetzt spielen"
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.play'))return;try{initAudio();ac.resume();const t=ac.currentTime;[72,76,79,84].forEach((m,i)=>osc(ac,'sine',mf(m+12),t+i*.07,.004,.6,.09,[dry,wet],8000))}catch(err){}});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(playing)ac.resume().then(setUI)});
 
 
