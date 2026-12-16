@@ -149,9 +149,8 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
     <div id="spForm" style="display:none;margin-top:4px">
       <label>Sportart</label>
       <div class="chips" id="spKinds"></div>
-      <div id="spOtherWrap" style="display:none"><label for="spOther">Welcher Sport?</label><input id="spOther" maxlength="40" autocomplete="off" placeholder="z. B. Tennis"></div>
       <div class="grid2"><div><label for="spMin">Dauer (Minuten)</label><input id="spMin" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 45"></div><div><label for="spKcal">kcal (geschätzt)</label><input id="spKcal" type="text" inputmode="numeric" autocomplete="off" placeholder="automatisch"></div></div>
-      <label>Wie anstrengend?</label>
+      <label id="spIntLab">Fahrmodus (Bosch)</label>
       <div class="chips" id="spInt"></div>
       <p class="mute small" id="spHint" style="margin:8px 0 0"></p>
       <div class="row" style="margin-top:10px"><button id="spCancel" style="flex:1">Abbrechen</button><button class="pri" id="spSave" style="flex:1">Speichern</button></div>
@@ -363,29 +362,32 @@ $('dPrev').onclick=()=>{awClose();spClose();cur=addDays(cur,-1);renderHeute();if
 $('dNext').onclick=()=>{if(cur<today()){awClose();spClose();cur=addDays(cur,1);renderHeute()}};
 
 /* --- Sport (manuell) --- */
-// MET-Werte (Compendium of Physical Activities); aktive kcal = (MET-1) x kg x Stunden
-const SPORTS=[['🚴','Fahrrad',[4,6.8,10]],['🏊','Schwimmen',[5.8,8.3,10]],['🏃','Laufen',[7,9.8,11.5]],['🚶','Spazieren',[3,3.8,5]],['🥾','Wandern',[5.3,6,7.8]],['🏋️','Fitness',[3.5,5,6]],['🧘','Yoga',[2.5,3,4]],['💃','Tanzen',[4.5,5.5,7.8]],['✨','Sonstiges',[3.5,5,7]]];
-const INTS=[['locker','locker'],['mittel','mittel'],['intensiv','intensiv']];
-let spKind='Fahrrad',spIntv='mittel',spKcalTouched=false;
-function spIcon(k){const f=SPORTS.find(x=>x[1]===k);return f?f[0]:'✨'}
+// MET-Werte (Compendium of Physical Activities + E-MTB-Studien); aktive kcal = (MET-1) x kg x Stunden
+// E-Bike: Cube Stereo Hybrid 2026 mit Bosch Performance Line CX (smart system) – je mehr Motor, desto weniger eigene Arbeit
+const SPORTS=[['🏊','Schwimmen'],['🚵','E-Bike']];
+const SWIM=[['locker','locker',5.8],['mittel','mittel',8.3],['intensiv','intensiv',10]];
+const EBIKE=[['Aus','⚪ Aus (ohne Motor)',8.5],['Eco','🟢 Eco',6.5],['Tour+','🔵 Tour+',5.5],['Auto','🟣 Auto',5.5],['eMTB+','🟠 eMTB+',5],['Turbo','🔴 Turbo',4]];
+const levels=()=>spKind==='E-Bike'?EBIKE:SWIM;
+let spKind='E-Bike',spIntv='Tour+',spKcalTouched=false;
+function spIcon(k){return /^E-Bike/.test(k)?'🚵':k==='Schwimmen'?'🏊':'✨'}
 function renderSport(wos,sum){$('spSum').textContent=wos.length?'+'+fmt(sum)+' kcal':'';const box=$('spList');
-  box.replaceChildren(...wos.map(w=>h('div',{class:'li'},h('span',{style:'min-width:0;flex:1',text:spIcon(w.kind)+' '+w.kind+' · '+w.minutes+' min · '+w.intensity}),h('b',{style:'margin:0 6px;white-space:nowrap',text:fmt(w.kcal)+' kcal'}),
+  box.replaceChildren(...wos.map(w=>h('div',{class:'li'},h('span',{style:'min-width:0;flex:1',text:spIcon(w.kind)+' '+w.kind+' · '+w.minutes+' min'+(/^E-Bike/.test(w.kind)?'':' · '+w.intensity)}),h('b',{style:'margin:0 6px;white-space:nowrap',text:fmt(w.kcal)+' kcal'}),
     h('button',{'aria-label':'Löschen',text:'🗑',on:{click:async()=>{if(!confirm('„'+w.kind+'“ löschen?'))return;try{await api('deleteWorkout',{id:w.id});S.workouts=S.workouts.filter(x=>x.id!==w.id);store.set('cache',S);renderHeute()}catch(e){if(e.message!=='401')toast(e.message)}}}}))));
-  if(!wos.length)box.append(h('p',{class:'mute small',style:'margin:2px 0',text:'Zusätzliche Bewegung ohne Apple Watch, z. B. Radfahren oder Schwimmen.'}))}
-function spEstimate(){const m=parseInt(String($('spMin').value).replace(/\D/g,''),10)||0;const kg=lastWeight()||(+P().target+5)||70;const f=SPORTS.find(x=>x[1]===spKind)||SPORTS[SPORTS.length-1];const met=f[2][INTS.findIndex(x=>x[0]===spIntv)];
-  const k=Math.round((met-1)*kg*m/60);if(!spKcalTouched)$('spKcal').value=m?k:'';$('spHint').textContent='Schätzung für '+String(Math.round(kg*10)/10).replace('.',',')+' kg Körpergewicht. Trag nur Sport ein, den die Apple Watch nicht gemessen hat – sonst zählt er doppelt.'}
-function renderSpChips(){$('spKinds').replaceChildren(...SPORTS.map(([e,n])=>h('button',{'aria-pressed':String(n===spKind),text:e+' '+n,on:{click:()=>{spKind=n;$('spOtherWrap').style.display=n==='Sonstiges'?'':'none';renderSpChips();spEstimate()}}})));
-  $('spInt').replaceChildren(...INTS.map(([k,l])=>h('button',{'aria-pressed':String(k===spIntv),text:l,on:{click:()=>{spIntv=k;renderSpChips();spEstimate()}}})))}
+  if(!wos.length)box.append(h('p',{class:'mute small',style:'margin:2px 0',text:'Zusätzlich zu den Watch-Schritten: Schwimmen oder E-Bike eintragen.'}))}
+function spEstimate(){const m=parseInt(String($('spMin').value).replace(/\D/g,''),10)||0;const kg=lastWeight()||(+P().target+5)||70;const L=levels();const met=(L.find(x=>x[0]===spIntv)||L[1])[2];
+  const k=Math.round((met-1)*kg*m/60);if(!spKcalTouched)$('spKcal').value=m?k:'';$('spHint').textContent='Schätzung für '+String(Math.round(kg*10)/10).replace('.',',')+' kg Körpergewicht. '+(spKind==='E-Bike'?'Je mehr Motor, desto weniger kcal. ':'')+'Nur eintragen, wenn die Apple Watch es nicht als Training aufgezeichnet hat – sonst zählt es doppelt.'}
+function renderSpChips(){$('spKinds').replaceChildren(...SPORTS.map(([e,n])=>h('button',{'aria-pressed':String(n===spKind),text:e+' '+n,on:{click:()=>{if(spKind!==n){spKind=n;spIntv=n==='E-Bike'?'Tour+':'mittel'}renderSpChips();spEstimate()}}})));$('spIntLab').textContent=spKind==='E-Bike'?'Fahrmodus (Bosch)':'Wie anstrengend?';
+  $('spInt').replaceChildren(...levels().map(([k,l])=>h('button',{'aria-pressed':String(k===spIntv),text:l,on:{click:()=>{spIntv=k;renderSpChips();spEstimate()}}})))}
 function spClose(){$('spForm').style.display='none';$('spAdd').style.display=''}
-$('spAdd').onclick=()=>{spKcalTouched=false;$('spMin').value='';$('spKcal').value='';$('spOther').value='';$('spOtherWrap').style.display=spKind==='Sonstiges'?'':'none';renderSpChips();spEstimate();$('spForm').style.display='';$('spAdd').style.display='none';$('spMin').focus()};
+$('spAdd').onclick=()=>{spKcalTouched=false;$('spMin').value='';$('spKcal').value='';renderSpChips();spEstimate();$('spForm').style.display='';$('spAdd').style.display='none';$('spMin').focus()};
 $('spCancel').onclick=spClose;
 $('spMin').oninput=spEstimate;
 $('spKcal').oninput=()=>{spKcalTouched=String($('spKcal').value).trim()!==''};
 $('spSave').onclick=async()=>{const m=parseInt(String($('spMin').value).replace(/\D/g,''),10);if(!(m>=1&&m<=1440)){toast('Bitte Dauer in Minuten eingeben');return}
   if(!spKcalTouched)spEstimate();const kc=Math.round(+String($('spKcal').value).trim().replace(',','.'));if(!Number.isFinite(kc)||kc<0||kc>10000){toast('Bitte gültige kcal eingeben');return}
-  const kind=spKind==='Sonstiges'?($('spOther').value.trim().slice(0,40)||'Sonstiges'):spKind;
+  const isE=spKind==='E-Bike';const kind=isE?'E-Bike ('+spIntv+')':spKind;
   const b=$('spSave');b.disabled=true;const day=cur;
-  try{const j=await api('addWorkout',{day,kind,minutes:m,intensity:spIntv,kcal:kc});S.workouts=(S.workouts||[]).concat([j.workout]);store.set('cache',S);spClose();renderHeute();toast('Sport gespeichert 💪')}
+  try{const j=await api('addWorkout',{day,kind,minutes:m,intensity:isE?'mittel':spIntv,kcal:kc});S.workouts=(S.workouts||[]).concat([j.workout]);store.set('cache',S);spClose();renderHeute();toast('Sport gespeichert 💪')}
   catch(e){if(e.message!=='401')toast('Nicht gespeichert: '+e.message)}finally{b.disabled=false}};
 
 /* --- Hinzufügen --- */
