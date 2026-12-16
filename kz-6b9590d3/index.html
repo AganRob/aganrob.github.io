@@ -127,7 +127,7 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
       <div class="kv">
         <div><span class="mute">Ziel</span><b id="kGoal">–</b></div>
         <div><span class="mute">Gegessen</span><b id="kEat">0</b></div>
-        <div><span class="mute">⌚ Bewegung</span><b id="kAct">+0</b></div>
+        <div><span class="mute">🏃 Bewegung</span><b id="kAct">+0</b></div>
       </div>
     </div>
     <div class="grid2" style="grid-template-columns:repeat(3,1fr);margin-top:14px" id="macros"></div>
@@ -140,6 +140,21 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
       <div class="grid2"><div><label for="awSteps">Schritte</label><input id="awSteps" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 8000"></div><div><label for="awKcal">aktive kcal</label><input id="awKcal" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 350"></div></div>
       <p class="mute small" style="margin:8px 0 0">Gilt für den angezeigten Tag. Der Watch-Kurzbefehl überschreibt die Werte beim nächsten Abgleich.</p>
       <div class="row" style="margin-top:10px"><button id="awCancel" style="flex:1">Abbrechen</button><button class="pri" id="awSave" style="flex:1">Speichern</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row sp"><h2 style="margin:0">🚴 Sport</h2><span class="mute small" id="spSum"></span></div>
+    <div class="list" id="spList" style="margin-top:6px"></div>
+    <button id="spAdd" style="width:100%;margin-top:10px">＋ Sport eintragen</button>
+    <div id="spForm" style="display:none;margin-top:4px">
+      <label>Sportart</label>
+      <div class="chips" id="spKinds"></div>
+      <div id="spOtherWrap" style="display:none"><label for="spOther">Welcher Sport?</label><input id="spOther" maxlength="40" autocomplete="off" placeholder="z. B. Tennis"></div>
+      <div class="grid2"><div><label for="spMin">Dauer (Minuten)</label><input id="spMin" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 45"></div><div><label for="spKcal">kcal (geschätzt)</label><input id="spKcal" type="text" inputmode="numeric" autocomplete="off" placeholder="automatisch"></div></div>
+      <label>Wie anstrengend?</label>
+      <div class="chips" id="spInt"></div>
+      <p class="mute small" id="spHint" style="margin:8px 0 0"></p>
+      <div class="row" style="margin-top:10px"><button id="spCancel" style="flex:1">Abbrechen</button><button class="pri" id="spSave" style="flex:1">Speichern</button></div>
     </div>
   </div>
   <div class="card"><div class="row sp"><h2 style="margin:0">Mahlzeiten</h2><span class="mute small" id="mCount"></span></div><div id="meals"></div></div>
@@ -181,7 +196,7 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:6px 0;font-size:14px}
     <select id="pAct"><option value="1.2">viel sitzen</option><option value="1.375">etwas Bewegung</option><option value="1.55">viel auf den Beinen</option><option value="1.725">körperliche Arbeit</option></select>
     <label for="pGoal">Ziel</label>
     <select id="pGoal"><option value="-500">abnehmen (ca. 0,5 kg/Woche)</option><option value="-300">langsam abnehmen</option><option value="0">Gewicht halten</option><option value="300">zunehmen</option></select>
-    <label for="pWatch">Bewegung der Apple Watch zum Tagesbudget dazurechnen</label>
+    <label for="pWatch">Bewegung (Apple Watch + Sport) zum Tagesbudget dazurechnen</label>
     <select id="pWatch"><option value="0">nein</option><option value="0.5">zur Hälfte (empfohlen)</option><option value="1">voll</option></select>
     <label for="pKcal">Eigenes Kalorienziel (leer = automatisch)</label>
     <input id="pKcal" type="number" inputmode="numeric" min="800" max="6000" placeholder="automatisch">
@@ -293,12 +308,12 @@ function lock(msg){$('lock').classList.add('on');$('lockMsg').textContent=msg||'
 $('lockGo').onclick=async()=>{const raw=$('lockKey').value,mk=raw.match(/k=([A-Za-z0-9_-]{20,})/),v=mk?mk[1]:raw.replace(/[^A-Za-z0-9_-]/g,'');if(v.length<20){$('lockMsg').textContent='Der Schlüssel ist zu kurz.';return}KEY=v;try{await api('state',{from:today(),to:today()});store.set('key',KEY);$('lock').classList.remove('on');load()}catch(e){if(e.message!=='401')$('lockMsg').textContent='Keine Verbindung: '+e.message}};
 
 /* --- Zustand --- */
-let S={meals:[],weights:[],fasts:[],activity:[],profile:{}},cur=today(),loadedFrom=null;
+let S={meals:[],weights:[],fasts:[],activity:[],workouts:[],profile:{}},cur=today(),loadedFrom=null;
 async function load(from){
   from=from||addDays(today(),-6);const to=today();
   try{const j=await api('state',{from:from<cur?from:(cur<from?cur:from),to});S=j;loadedFrom=from<cur?from:cur;store.set('cache',S);renderAll()}catch(e){if(e.message!=='401'){toast('Offline – zeige gespeicherte Daten');const c=store.get('cache',null);if(c){S=c;renderAll()}}}
 }
-async function loadDay(ds){try{const j=await api('state',{from:ds,to:ds});S.meals=S.meals.filter(m=>m.day!==ds).concat(j.meals||[]);S.activity=(S.activity||[]).filter(a=>a.day!==ds).concat(j.activity||[]);renderHeute()}catch(e){}}
+async function loadDay(ds){try{const j=await api('state',{from:ds,to:ds});S.meals=S.meals.filter(m=>m.day!==ds).concat(j.meals||[]);S.activity=(S.activity||[]).filter(a=>a.day!==ds).concat(j.activity||[]);S.workouts=(S.workouts||[]).filter(w=>w.day!==ds).concat(j.workouts||[]);renderHeute()}catch(e){}}
 
 /* --- Profil / Ziel --- */
 function P(){return Object.assign({sex:'w',age:30,h:168,target:60,act:1.375,goal:-500,watch:0.5,kcal:''},S.profile||{})}
@@ -312,7 +327,7 @@ function renderHeute(){
   $('dTitle').textContent=deDay(cur);{const hr=new Date().getHours();$('greet').textContent=(hr<11?'Guten Morgen ☀️':hr<17?'Hallo 👋':'Guten Abend 🌙')+' · '+new Date(cur+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long'})}$('dNext').disabled=cur>=today();
   const meals=(S.meals||[]).filter(m=>m.day===cur);
   const eat=meals.reduce((a,m)=>a+m.kcal,0),pr=meals.reduce((a,m)=>a+ +m.protein,0),cb=meals.reduce((a,m)=>a+ +m.carbs,0),ft=meals.reduce((a,m)=>a+ +m.fat,0);
-  const act=(S.activity||[]).find(a=>a.day===cur);const bonus=act?Math.round(act.active_kcal*(+P().watch)):0;
+  const act=(S.activity||[]).find(a=>a.day===cur);const wos=(S.workouts||[]).filter(w=>w.day===cur);const spK=wos.reduce((a,w)=>a+w.kcal,0);const bonus=Math.round(((act?act.active_kcal:0)+spK)*(+P().watch));
   const goal=goalKcal()+bonus,left=goal-eat;
   $('rLeft').textContent=fmt(Math.abs(left));$('rLab').textContent=left>=0?'kcal übrig':'kcal zu viel';$('rLeft').style.color=left>=0?'':'var(--bad)';
   $('kGoal').textContent=fmt(goalKcal());$('kEat').textContent=fmt(eat);$('kAct').textContent='+'+fmt(bonus);
@@ -321,6 +336,7 @@ function renderHeute(){
   const mc=$('macros');mc.replaceChildren(...[['Eiweiß',pr,tg.p,'var(--p)'],['Kohlenh.',cb,tg.c,'var(--c)'],['Fett',ft,tg.f,'var(--f)']].map(([n,v,t,col])=>h('div',{},h('div',{class:'mute small',text:n}),h('div',{class:'small',style:'white-space:nowrap'},h('b',{text:String(Math.round(v))}),' / '+t+' g'),h('div',{class:'bar'},Object.assign(h('i'),{style:`width:${Math.min(100,v/t*100)}%;background:${col}`})))));
   if(act){$('wSteps').textContent=fmt(act.steps);$('wKcal').textContent=fmt(act.active_kcal);$('wKm').textContent=(act.steps*0.00072).toLocaleString('de-DE',{maximumFractionDigits:1});$('wSync').textContent='aktualisiert '+new Date(act.updated_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
   else{$('wSteps').textContent='–';$('wKcal').textContent='–';$('wKm').textContent='–';$('wSync').textContent='noch keine Daten'}
+  renderSport(wos,spK);
   $('mCount').textContent=meals.length?meals.length+' Einträge':'';
   const box=$('meals');box.replaceChildren();
   if(!meals.length)box.append(h('p',{class:'mute',style:'margin:6px 0',text:'Noch nichts eingetragen. Tippe auf + und mach ein Foto von deinem Essen.'}));
@@ -343,8 +359,34 @@ $('awSave').onclick=async()=>{const rd=id=>{const v=String($(id).value).trim().r
   const b=$('awSave');b.disabled=true;const day=cur;
   try{const j=await api('watch',{day,steps:st,active_kcal:kc});S.activity=(S.activity||[]).filter(a=>a.day!==day).concat([{day,steps:j.steps,active_kcal:j.active_kcal,updated_at:new Date().toISOString()}]);store.set('cache',S);awClose();renderHeute();toast('Bewegung gespeichert')}
   catch(e){if(e.message!=='401')toast('Nicht gespeichert: '+e.message)}finally{b.disabled=false}};
-$('dPrev').onclick=()=>{awClose();cur=addDays(cur,-1);renderHeute();if(loadedFrom&&cur<loadedFrom)loadDay(cur)};
-$('dNext').onclick=()=>{if(cur<today()){awClose();cur=addDays(cur,1);renderHeute()}};
+$('dPrev').onclick=()=>{awClose();spClose();cur=addDays(cur,-1);renderHeute();if(loadedFrom&&cur<loadedFrom)loadDay(cur)};
+$('dNext').onclick=()=>{if(cur<today()){awClose();spClose();cur=addDays(cur,1);renderHeute()}};
+
+/* --- Sport (manuell) --- */
+// MET-Werte (Compendium of Physical Activities); aktive kcal = (MET-1) x kg x Stunden
+const SPORTS=[['🚴','Fahrrad',[4,6.8,10]],['🏊','Schwimmen',[5.8,8.3,10]],['🏃','Laufen',[7,9.8,11.5]],['🚶','Spazieren',[3,3.8,5]],['🥾','Wandern',[5.3,6,7.8]],['🏋️','Fitness',[3.5,5,6]],['🧘','Yoga',[2.5,3,4]],['💃','Tanzen',[4.5,5.5,7.8]],['✨','Sonstiges',[3.5,5,7]]];
+const INTS=[['locker','locker'],['mittel','mittel'],['intensiv','intensiv']];
+let spKind='Fahrrad',spIntv='mittel',spKcalTouched=false;
+function spIcon(k){const f=SPORTS.find(x=>x[1]===k);return f?f[0]:'✨'}
+function renderSport(wos,sum){$('spSum').textContent=wos.length?'+'+fmt(sum)+' kcal':'';const box=$('spList');
+  box.replaceChildren(...wos.map(w=>h('div',{class:'li'},h('span',{style:'min-width:0;flex:1',text:spIcon(w.kind)+' '+w.kind+' · '+w.minutes+' min · '+w.intensity}),h('b',{style:'margin:0 6px;white-space:nowrap',text:fmt(w.kcal)+' kcal'}),
+    h('button',{'aria-label':'Löschen',text:'🗑',on:{click:async()=>{if(!confirm('„'+w.kind+'“ löschen?'))return;try{await api('deleteWorkout',{id:w.id});S.workouts=S.workouts.filter(x=>x.id!==w.id);store.set('cache',S);renderHeute()}catch(e){if(e.message!=='401')toast(e.message)}}}}))));
+  if(!wos.length)box.append(h('p',{class:'mute small',style:'margin:2px 0',text:'Zusätzliche Bewegung ohne Apple Watch, z. B. Radfahren oder Schwimmen.'}))}
+function spEstimate(){const m=parseInt(String($('spMin').value).replace(/\D/g,''),10)||0;const kg=lastWeight()||(+P().target+5)||70;const f=SPORTS.find(x=>x[1]===spKind)||SPORTS[SPORTS.length-1];const met=f[2][INTS.findIndex(x=>x[0]===spIntv)];
+  const k=Math.round((met-1)*kg*m/60);if(!spKcalTouched)$('spKcal').value=m?k:'';$('spHint').textContent='Schätzung für '+String(Math.round(kg*10)/10).replace('.',',')+' kg Körpergewicht. Trag nur Sport ein, den die Apple Watch nicht gemessen hat – sonst zählt er doppelt.'}
+function renderSpChips(){$('spKinds').replaceChildren(...SPORTS.map(([e,n])=>h('button',{'aria-pressed':String(n===spKind),text:e+' '+n,on:{click:()=>{spKind=n;$('spOtherWrap').style.display=n==='Sonstiges'?'':'none';renderSpChips();spEstimate()}}})));
+  $('spInt').replaceChildren(...INTS.map(([k,l])=>h('button',{'aria-pressed':String(k===spIntv),text:l,on:{click:()=>{spIntv=k;renderSpChips();spEstimate()}}})))}
+function spClose(){$('spForm').style.display='none';$('spAdd').style.display=''}
+$('spAdd').onclick=()=>{spKcalTouched=false;$('spMin').value='';$('spKcal').value='';$('spOther').value='';$('spOtherWrap').style.display=spKind==='Sonstiges'?'':'none';renderSpChips();spEstimate();$('spForm').style.display='';$('spAdd').style.display='none';$('spMin').focus()};
+$('spCancel').onclick=spClose;
+$('spMin').oninput=spEstimate;
+$('spKcal').oninput=()=>{spKcalTouched=String($('spKcal').value).trim()!==''};
+$('spSave').onclick=async()=>{const m=parseInt(String($('spMin').value).replace(/\D/g,''),10);if(!(m>=1&&m<=1440)){toast('Bitte Dauer in Minuten eingeben');return}
+  if(!spKcalTouched)spEstimate();const kc=Math.round(+String($('spKcal').value).trim().replace(',','.'));if(!Number.isFinite(kc)||kc<0||kc>10000){toast('Bitte gültige kcal eingeben');return}
+  const kind=spKind==='Sonstiges'?($('spOther').value.trim().slice(0,40)||'Sonstiges'):spKind;
+  const b=$('spSave');b.disabled=true;const day=cur;
+  try{const j=await api('addWorkout',{day,kind,minutes:m,intensity:spIntv,kcal:kc});S.workouts=(S.workouts||[]).concat([j.workout]);store.set('cache',S);spClose();renderHeute();toast('Sport gespeichert 💪')}
+  catch(e){if(e.message!=='401')toast('Nicht gespeichert: '+e.message)}finally{b.disabled=false}};
 
 /* --- Hinzufügen --- */
 let slot='snack',tab='foto',draft=null,factor=100,photo=null;
